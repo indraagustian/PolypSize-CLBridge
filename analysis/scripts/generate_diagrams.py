@@ -110,7 +110,7 @@ def make_fig2():
     box(ax, 0.02, 0.56, 0.21, 0.34, "", "", fc="#f8fafc", ec="#1d4ed8", lw=1.6)
     ax.text(0.125, 0.885, "1. Inputs & Vision Backbone", ha="center", va="center", fontsize=9.0, fontweight="bold", color="#1d4ed8")
     box(ax, 0.032, 0.780, 0.186, 0.080, "Endoscopy Frame I", "DaViT Encoder (Frozen Base)", fc="#eff6ff", ec="#3b82f6", lw=1.0, tsize=8.3, bsize=7.4)
-    box(ax, 0.032, 0.675, 0.186, 0.085, "image_projection (787,968 params)", "Unfrozen in E_CLBRIDGE\nh_CLS (1x768) + F_patches (576x768)", fc="#fef3c7", ec="#d97706", lw=1.2, tsize=7.8, bsize=7.0)
+    box(ax, 0.032, 0.675, 0.186, 0.085, "image_projection + image_proj_norm", "787,968 params (Unfrozen in E_CLBRIDGE)\nh_CLS (1x768) + F_patches (576x768)", fc="#fef3c7", ec="#d97706", lw=1.2, tsize=7.1, bsize=6.7)
     box(ax, 0.032, 0.580, 0.186, 0.060, "Clinical Prompt Tokens E_text(Q)", "Max new tokens=48, beams=3", fc="#f1f5f9", ec="#64748b", lw=0.9, tsize=7.8, bsize=7.0)
     arrow(ax, 0.125, 0.778, 0.125, 0.762, col="#2563eb", lw=1.5)
 
@@ -121,7 +121,7 @@ def make_fig2():
         "s_i = attn_q(LN(f_i)) / sqrt(768),   a = softmax(s) in R^{576}\nh_vis = LN((1 - sigmoid(fg_mix)) * h_CLS + sigmoid(fg_mix) * sum(a_i f_i))",
         fc="#ffffff", ec="#f59e0b", lw=1.0, tsize=8.2, bsize=7.3)
     box(ax, 0.275, 0.635, 0.170, 0.09, "4D Area Stats s_area", "mu_gate (mean sig), std,\nmax_s (tanh), entropy H(a)", fc="#ffffff", ec="#f59e0b", lw=1.0, tsize=8.0, bsize=7.1)
-    box(ax, 0.460, 0.635, 0.170, 0.09, "CORN Rank Layer (K=4)", "fc_ord: [h_vis || s_area]\n(772 -> 3 logits z_1..z_3)", fc="#ffffff", ec="#f59e0b", lw=1.0, tsize=8.0, bsize=7.1)
+    box(ax, 0.460, 0.635, 0.170, 0.09, "CORN Rank Layer (K=4)", "fc_ord: [h_vis || s_area]\n(772 -> 3 logits z_1..z_3 = z_{i,0..2})", fc="#ffffff", ec="#f59e0b", lw=1.0, tsize=8.0, bsize=6.7)
     box(ax, 0.275, 0.535, 0.355, 0.08, "Monotonic Exceedance & Class Probabilities",
         "P_cum: P_k = P(y>=k | x) = prod_{j<=k} sigmoid(z_j) [k=1..3]\nP_cls [4D] = [1-P_1, P_1-P_2, P_2-P_3, P_3]",
         fc="#fef3c7", ec="#d97706", lw=1.1, tsize=8.0, bsize=7.0)

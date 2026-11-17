@@ -63,10 +63,10 @@ for b, v in zip(bars1, te_vals):
 for b, v, hi in zip(bars2, iv_vals, iv_hi):
     ax.text(b.get_x() + b.get_width() / 2, v + hi + 1.1, f"{v:.1f}", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#065f46")
 
-ax.annotate("+5.18 pp vs D\n(p = 0.00267)", xy=(4 + w / 2, 66.5), xytext=(2.85, 75.5),
-            fontsize=8.2, fontweight="bold", color="#065f46",
+ax.annotate("+5.18 pp vs D\n($p_{\\mathrm{McN}}$ = 0.0027; $p_{\\mathrm{clust}}$ = 0.086)", xy=(4 + w / 2, 70.0), xytext=(2.25, 81.5),
+            fontsize=8.0, fontweight="bold", color="#065f46",
             bbox=dict(boxstyle="round,pad=0.22", fc="#ecfdf5", ec="#10b981", lw=0.9),
-            arrowprops=dict(arrowstyle="->", color="#0f766e", lw=1.4))
+            arrowprops=dict(arrowstyle="->", color="#0f766e", lw=1.4, connectionstyle="arc3,rad=-0.18"))
 ax.set_xticks(x); ax.set_xticklabels(disp)
 ax.set_ylim(0, 106)
 ax.set_ylabel("Present-Polyp Exact Accuracy (%)")

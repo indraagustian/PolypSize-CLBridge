@@ -55,9 +55,9 @@ def make_ga():
     rbox(ax, 0.34, 0.60, 0.32, 0.15, "DaViT + Unfrozen image_projection",
          "576 spatial patches + [CLS] (787,968 unfrozen)", fc="#ffffff", ec="#0d9488", lw=1.1, tsize=9.5, bsize=8.4)
     rbox(ax, 0.34, 0.37, 0.32, 0.18, "1D Spatial Attn + CORN + CLBridgeHead",
-         "s_area (4D) + P_cum (3D) + P_cls (4D) -> R^768\nDual scalar gates: gate_global, gate_spatial", fc="#ffffff", ec="#0f766e", lw=1.2, tsize=9.4, bsize=8.2)
-    rbox(ax, 0.34, 0.10, 0.32, 0.22, "Conditioned BART Decoder (LoRA r=32)",
-         "X = [t_0', t_1', ..., t_576' || E_text(Q)]\nRetained at Test | 5.21M Trainable (2.21%)\nTrained in 6.69 h on 1x A100-40GB GPU", fc="#d1fae5", ec="#0f766e", lw=1.3, tsize=9.4, bsize=8.2)
+         "s_area (4D) + P_cum (3D) + P_cls (4D) -> R^768\nDual scalar gates: gate_global, gate_spatial", fc="#ffffff", ec="#0f766e", lw=1.2, tsize=8.6, bsize=8.0)
+    rbox(ax, 0.34, 0.10, 0.32, 0.22, "Conditioned BART Encoder-Decoder (LoRA r=32)",
+         "X = [t_0', t_1', ..., t_576' || E_text(Q)]\nRetained at Test | 5.21M Trainable (2.21%)\nTrained in 6.69 h on 1x A100-40GB GPU", fc="#d1fae5", ec="#0f766e", lw=1.3, tsize=8.4, bsize=8.0)
     arrow(ax, 0.50, 0.598, 0.50, 0.555, col="#0f766e", lw=2.0)
     arrow(ax, 0.50, 0.368, 0.50, 0.325, col="#0f766e", lw=2.0)
 

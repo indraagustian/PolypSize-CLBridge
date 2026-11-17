@@ -398,7 +398,7 @@ for cname in ["D_SACORN_r2 (Val-Selected)", "Gautam_Qwen2.5VL_7B-ft (8.3B)", "A0
 
 holm_fam1 = holm_bonferroni([r[8] for r in tab5_clust_rows])
 
-# Penalized MAE & Ext>=2 vs Gautam (N=742)
+# Penalized MAE & Ext>=2 vs Gautam (N=742) + Family 2 (m=5) clustered & Holm tests
 ae_e_pen = np.abs(e_row["pr_pen"] - yt_can)
 ae_g_pen = np.abs(track_a_rows["Gautam_Qwen2.5VL_7B-ft (8.3B)"]["pr_pen"] - yt_can)
 _, p_wil_mae_pen = stats.wilcoxon(ae_e_pen, ae_g_pen)
@@ -408,13 +408,26 @@ ce_ext_pen = int(((ext_e_pen_vec == 0) & (ext_g_pen_vec == 1)).sum())
 be_ext_pen = int(((ext_e_pen_vec == 1) & (ext_g_pen_vec == 0)).sum())
 p_ext_pen = exact_mcnemar_p(ce_ext_pen, be_ext_pen)
 
+_, _, _, pc_ext_pen = cluster_paired_diff_test(1 - ext_e_pen_vec, 1 - ext_g_pen_vec, imgs_can)
+e_pr_r = e_row["pr"]; g_pr_r = track_a_rows["Gautam_Qwen2.5VL_7B-ft (8.3B)"]["pr"]
+vm_both = (e_pr_r >= 0) & (g_pr_r >= 0)
+vm_ext_e = (np.abs(e_pr_r[vm_both] - yt_can[vm_both]) >= 2).astype(int)
+vm_ext_g = (np.abs(g_pr_r[vm_both] - yt_can[vm_both]) >= 2).astype(int)
+_, _, _, pc_ext_val = cluster_paired_diff_test(1 - vm_ext_e, 1 - vm_ext_g, imgs_can[vm_both])
+_, _, _, pc_adj_742 = cluster_paired_diff_test((ae_e_pen <= 1).astype(int), (ae_g_pen <= 1).astype(int), imgs_can)
+
 # TOST Exact Acc & Penalized MAE (clustered)
-db_eg, se_eg, _, _ = cluster_paired_diff_test(e_ex_vec, (track_a_rows["Gautam_Qwen2.5VL_7B-ft (8.3B)"]["pr"] == yt_can).astype(int), imgs_can)
+db_eg, se_eg, _, _ = cluster_paired_diff_test(e_ex_vec, (g_pr_r == yt_can).astype(int), imgs_can)
 ci90_eg = ((db_eg - 1.64485 * se_eg) * 100, (db_eg + 1.64485 * se_eg) * 100)
-p_tost_5 = max(1.0 - stats.norm.cdf((db_eg + 0.05) / se_eg), 1.0 - stats.norm.cdf((0.05 - db_eg) / se_eg))
+p_ni_5 = float(1.0 - stats.norm.cdf((db_eg + 0.05) / se_eg))
+p_tost_5 = max(p_ni_5, 1.0 - stats.norm.cdf((0.05 - db_eg) / se_eg))
 p_tost_6 = max(1.0 - stats.norm.cdf((db_eg + 0.06) / se_eg), 1.0 - stats.norm.cdf((0.06 - db_eg) / se_eg))
-dm_eg, sem_eg, _, _ = cluster_paired_diff_test(ae_e_pen, ae_g_pen, imgs_can)
+dm_eg, sem_eg, _, pc_mae_pen = cluster_paired_diff_test(ae_e_pen, ae_g_pen, imgs_can)
 p_tost_mae10 = max(1.0 - stats.norm.cdf((dm_eg + 0.10) / sem_eg), 1.0 - stats.norm.cdf((0.10 - dm_eg) / sem_eg))
+
+# Family 2 (m=5) Holm adjustments (3 reliability proportions + penalized MAE + -5.0pp non-inferiority)
+holm_fam2_mcn = holm_bonferroni([p_ext_pen, p_ext, p_adj, p_wil_mae_pen, p_ni_5])
+holm_fam2_cl  = holm_bonferroni([pc_ext_pen, pc_ext_val, pc_adj_742, pc_mae_pen, p_ni_5])
 
 # --- Dual-LLM Judge (Table 6) & NLG (Table 7) ---
 jq = pd.read_csv(ROOT / "dual_judge_eval" / "summary_by_level_qwen25_7b.csv")
@@ -494,22 +507,22 @@ Open-Loop Spatial Ordinal (\texttt{SA-CORN}, \texttt{D}) & Yes ($+\text{EMD}^2$ 
 
 tab2_tex = r"""\begin{table}[htbp]
 \centering
-\caption{Verified \texttt{Kvasir-VQA-x1} Corpus Splits, Image Overlap Audit, and ESGE \texttt{polyp\_size} Class Distribution (Maximum-Polyp Policy).}
+\caption{Verified \texttt{Kvasir-VQA-x1} Corpus Splits, Image Overlap Audit, and \texttt{polyp\_size} Class Distribution (Maximum-Polyp Policy).}
 \label{tab:dataset_audit}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-\textbf{Split / Partition} & \textbf{Frames} & \textbf{QA Rows} & \textbf{\texttt{<5\,mm}} & \textbf{\texttt{5--10\,mm}} & \textbf{\texttt{11--20\,mm}} & \textbf{\texttt{>20\,mm}} & \textbf{Present} & \textbf{\texttt{none}} \\
+\textbf{Split / Partition} & \textbf{Frames} & \textbf{QA Rows} & \textbf{\texttt{<5\,mm}} & \textbf{\texttt{5-10\,mm}} & \textbf{\texttt{11-20\,mm}} & \textbf{\texttt{>20\,mm}} & \textbf{Present} & \textbf{\texttt{none}} \\
 \midrule
 Official Train (\texttt{train.arrow}) & 6,212 & 143,594 & 978 (14.2\%) & 2,136 (31.1\%) & 2,237 (32.5\%) & 1,525 (22.2\%) & 6,876 & 10,727 \\
-\quad Internal Train (\texttt{GroupShuffleSplit}) & 5,590 & 129,023 & 849 (13.9\%) & 1,941 (31.8\%) & 1,959 (32.1\%) & 1,355 (22.2\%) & 6,104 & --- \\
-\quad Internal Val (zero frame leakage) & 622 & 14,571 & 129 (16.7\%) & 195 (25.3\%) & 278 (36.0\%) & 170 (22.0\%) & 772 & --- \\
+\quad Internal Train (\texttt{GroupShuffleSplit}) & 5,590 & 129,023 & 849 (13.9\%) & 1,941 (31.8\%) & 1,959 (32.1\%) & 1,355 (22.2\%) & 6,104 & 9,617 \\
+\quad Internal Val (zero frame leakage; 320 size frames) & 622 & 14,571 & 129 (16.7\%) & 195 (25.3\%) & 278 (36.0\%) & 170 (22.0\%) & 772 & 1,110 \\
 \midrule
 Official Test (Protocol A, \texttt{N=742})$^\dagger$ & 4,058 & 15,955 & 112 (15.1\%) & 224 (30.2\%) & 262 (35.3\%) & 144 (19.4\%) & 742 & 1,183 \\
 \bottomrule
 \multicolumn{9}{@{}l}{\footnotesize $^\dagger$Upstream split shares 3,821/4,058 test frames (94.1597\%) with train; all 237 unseen test frames (5.8403\%) carry only}\\
 \multicolumn{9}{@{}l}{\footnotesize \texttt{finding\_presence} (L1) queries (0 \texttt{polyp\_size} rows). Official Train \texttt{polyp\_size} = 17,603 (12.2589\% of 143,594;}\\
-\multicolumn{9}{@{}l}{\footnotesize positive-only = 4.7885\% = 6,876/143,594); Official Test = 1,925 (311 L1 + 694 L2 + 920 L3 positive + 1,183 \texttt{none}).}
+\multicolumn{9}{@{}l}{\footnotesize positive-only = 4.7885\% = 6,876/143,594); Official Test \texttt{polyp\_size} = 1,925 (311 L1 + 694 L2 + 920 L3; 742 present + 1,183 \texttt{none}).}
 \end{tabular}}
 \end{table}
 """
@@ -564,7 +577,7 @@ tab4_tex = (
     "\\label{tab:protocol_a}\n"
     "\\resizebox{\\textwidth}{!}{%\n"
     "\\begin{tabular}{@{}lccccccccc@{}}\n\\toprule\n"
-    "\\textbf{Model / Variant} & \\textbf{$n_{\\text{valid}}$} & \\textbf{Exact Acc} & \\textbf{MAE$\\downarrow$} & \\textbf{Adj (Valid / 742)} & \\textbf{Ext$\\ge$2 (3)} & \\textbf{QWK$\\uparrow$} & \\textbf{L1 / L2 / L3 (\\%)} & \\textbf{\\texttt{<5 / 5--10 / 11--20 / >20}} & \\textbf{All-18 VQA} \\\\\n"
+    "\\textbf{Model / Variant} & \\textbf{$n_{\\text{valid}}$} & \\textbf{Exact Acc} & \\textbf{MAE$\\downarrow$} & \\textbf{Adj (Valid / 742)} & \\textbf{Ext$\\ge$2 (3)} & \\textbf{QWK$\\uparrow$} & \\textbf{L1 / L2 / L3 (\\%)} & \\textbf{\\texttt{<5 / 5-10 / 11-20 / >20}} & \\textbf{All-18 VQA} \\\\\n"
     "\\midrule\n" + "\n".join(t4_body) + "\n\\bottomrule\n"
     "\\end{tabular}}\n\\end{table*}\n"
 )
@@ -605,9 +618,9 @@ for idx_r, (kind, cname, cw, bl, net, dp, se_c, pm, pc) in enumerate(tab5_clust_
     t5_body.append(
         f"{lbl_m}: vs \\texttt{{{cn_tex}}} & {cw} / {bl} & {net:+d} ({dp:+.2f} $\\pm$ {se_c:.2f}\\%) & {fmt_p_tex(pm)} & {fmt_p_tex(pc)} & {fmt_p_tex(holm_fam1[idx_r])} \\\\"
     )
-t5_body.append(f"Penalized $\\text{{ext}}\\ge 2$ ($N=742$): vs \\texttt{{Gautam\\_Qwen2.5VL\\_7B-ft}} & {ce_ext_pen} / {be_ext_pen} (15 vs 36) & {ce_ext_pen - be_ext_pen:+d} avoided & {fmt_p_tex(p_ext_pen)} & --- & --- \\\\")
-t5_body.append(f"Valid $\\text{{ext}}\\ge 2$ ($n=717$): vs \\texttt{{Gautam\\_Qwen2.5VL\\_7B-ft}} & {ce_ext} / {be_ext} (3 vs 17) & {ce_ext - be_ext:+d} avoided & {p_ext:.6f} & --- & --- \\\\")
-t5_body.append(f"Adjacent Agreement ($N=742$): vs \\texttt{{Gautam\\_Qwen2.5VL\\_7B-ft}} & {ce_adj} / {be_adj} & {ce_adj - be_adj:+d} (+2.83\\%) & {p_adj:.6f} & --- & --- \\\\")
+t5_body.append(f"Penalized $\\text{{ext}}\\ge 2$ ($N=742$): vs \\texttt{{Gautam\\_Qwen2.5VL\\_7B-ft}} & {ce_ext_pen} / {be_ext_pen} (15 vs 36) & {ce_ext_pen - be_ext_pen:+d} avoided & {fmt_p_tex(p_ext_pen)} & {fmt_p_tex(pc_ext_pen)} & {fmt_p_tex(holm_fam2_mcn[0])} / {fmt_p_tex(holm_fam2_cl[0])} \\\\")
+t5_body.append(f"Valid $\\text{{ext}}\\ge 2$ ($n=717$): vs \\texttt{{Gautam\\_Qwen2.5VL\\_7B-ft}} & {ce_ext} / {be_ext} (3 vs 17) & {ce_ext - be_ext:+d} avoided & {fmt_p_tex(p_ext)} & {fmt_p_tex(pc_ext_val)} & {fmt_p_tex(holm_fam2_mcn[1])} / {fmt_p_tex(holm_fam2_cl[1])} \\\\")
+t5_body.append(f"Adjacent Agreement ($N=742$): vs \\texttt{{Gautam\\_Qwen2.5VL\\_7B-ft}} & {ce_adj} / {be_adj} & {ce_adj - be_adj:+d} (+2.83\\%) & {fmt_p_tex(p_adj)} & {fmt_p_tex(pc_adj_742)} & {fmt_p_tex(holm_fam2_mcn[2])} / {fmt_p_tex(holm_fam2_cl[2])} \\\\")
 
 tab5_tex = (
     "\\begin{table*}[htbp]\n\\centering\n"
@@ -617,7 +630,8 @@ tab5_tex = (
     "\\begin{tabular}{@{}lccccc@{}}\n\\toprule\n"
     "\\textbf{Paired Metric Comparison} & \\textbf{Wins / Losses ($c / b$)} & \\textbf{Delta $\\pm$ Clust-SE} & \\textbf{McNemar $p$} & \\textbf{Cluster $p$} & \\textbf{Holm $p_{\\text{Holm}}$} \\\\\n"
     "\\midrule\n" + "\n".join(t5_body) + "\n\\bottomrule\n"
-    "\\multicolumn{6}{@{}l}{\\footnotesize Paired Wilcoxon signed-rank on $|\\text{err}|$ vs \\texttt{Gautam\\_7B}: valid $n=717$ ($0.3264$ vs $0.3529$, $p=" + f"{p_wil_mae:.4f}" + "$); penalized $N=742$ ($0.3531$ vs $0.3989$, $p=" + f"{p_wil_mae_pen:.4f}" + "$).}\\\\\n"
+    "\\multicolumn{6}{@{}l}{\\footnotesize Family~1 ($m=8$ tests) covers Exact Match and \\texttt{none} Specificity via clustered Wald $p$; Family~2 ($m=5$ tests vs \\texttt{Gautam\\_7B}) covers Penalized/Valid $\\text{ext}\\ge 2$,}\\\\\n"
+    f"\\multicolumn{{6}}{{@{{}}l}}{{\\footnotesize Adjacent Agreement, Penalized MAE (Wilcoxon $p={p_wil_mae_pen:.4f}$, Cluster $p={pc_mae_pen:.4f}$), and $-5.0$\\,pp Non-Inferiority ($p=$ {fmt_p_tex(p_ni_5)}), listing McNemar / Cluster $p_{{\\text{{Holm}}}}$.}}\\\\\n"
     "\\multicolumn{6}{@{}l}{\\footnotesize TOST Equivalence vs \\texttt{Gautam\\_7B}: Exact Acc 90\\% Clust-CI $[" + f"{ci90_eg[0]:+.2f}, {ci90_eg[1]:+.2f}" + "]$\\,pp (equivalent at $\\pm 6.0$\\,pp, $p=" + f"{p_tost_6:.4f}" + "$; $p=" + f"{p_tost_5:.4f}" + "$ at $\\pm 5.0$\\,pp); MAE$_{\\text{pen}}$ TOST at $\\pm 0.10$: $p=" + f"{p_tost_mae10:.4f}" + "$.}\n"
     "\\end{tabular}}\n\\end{table*}\n"
 )
@@ -660,7 +674,7 @@ tab6_tex = (
     "\\cmidrule(lr){2-4} \\cmidrule(lr){5-7}\n"
     "\\textbf{Model} & \\textbf{Overall} & \\textbf{L1 / L2 / L3 (\\%)} & \\textbf{\\texttt{polyp\\_size}} & \\textbf{Overall} & \\textbf{L2 / L3 (\\%)} & \\textbf{\\texttt{polyp\\_size}} & \\textbf{Agree / $\\kappa$ (26,100)} \\\\\n"
     "\\midrule\n" + "\n".join(t6_body) + "\n\\bottomrule\n"
-    "\\multicolumn{8}{@{}l}{\\footnotesize Image-clustered L2+L3 inference (26,100 unique aspects across 4,058 images): \\texttt{E\\_CLBRIDGE} beats \\texttt{A0--D} under both judges}\\\\\n"
+    "\\multicolumn{8}{@{}l}{\\footnotesize Image-clustered L2+L3 inference (26,100 unique aspects across 4,058 images): \\texttt{E\\_CLBRIDGE} beats \\texttt{A0}--\\texttt{D} under both judges}\\\\\n"
     f"\\multicolumn{{8}}{{@{{}}l}}{{\\footnotesize (Qwen vs \\texttt{{D}}: $+{q_d_db*100:.2f}$\\,pp, $p_{{\\text{{clust}}}}<10^{{-16}}$; Llama vs \\texttt{{D}}: $+{l_d_db*100:.2f}$\\,pp, $p_{{\\text{{clust}}}}<10^{{-16}}$) and matches \\texttt{{Gautam\\_7B}} at parity (Qwen ${q_g_db*100:+.2f}$\\,pp, $p={q_g_p:.4f}$; Llama ${l_g_db*100:+.2f}$\\,pp, $p={l_g_p:.4f}$).}}\n"
     "\\end{tabular}}\n\\end{table*}\n"
 )
@@ -693,66 +707,165 @@ tab7_tex = (
     "\\end{tabular}}\n\\end{table}\n"
 )
 
-# Table 8 (Track B1 Frame-Disjoint Internal Val + Track B2 Causal Gate-Zeroing & Bridge-Shuffle)
-b1_names = {
-    "A0": "A0\\_VQAonly\\_r32",
-    "B_CE": "B\\_CE\\_r32",
-    "C_CORAL": "C\\_CORAL\\_r32",
-    "D_SACORN_r2": "D\\_SACORN\\_r2",
-    "E_CLBRIDGE": "E\\_CLBRIDGE (Proposed)",
-}
-t8_p1 = []
-for r in tb_master["track_b1_internal_val"]:
-    mtex = b1_names[r["model"]]
-    if r["model"] == "E_CLBRIDGE":
-        mtex = f"\\textbf{{\\texttt{{{mtex}}}}}"
+# Table 8 (Unified Worst-Bin Penalized MAE & Cluster-Bootstrapped Track B1 Internal Val + Track B2 Causal Ablations)
+tb_preds_dir = EXP / "TrackB_Inference_Audit" / "preds"
+tr_uid_idx = {str(u): idx for idx, u in enumerate(tr_can["uid"].astype(str))}
+te_uid_idx = {str(u): idx for idx, u in enumerate(te_can["uid"].astype(str))}
+
+def _eval_track_b_preds(pred_dict, can_df, uid_lookup, fixed_boot_idxs=None):
+    idxs = [uid_lookup[str(u)] for u in pred_dict.keys() if str(u) in uid_lookup]
+    # Canonical ordering matching can_df index
+    idxs = sorted(idxs)
+    sub = can_df.iloc[idxs].copy()
+    sub["_pred_txt"] = [str(pred_dict[str(u)]) for u in sub["uid"].astype(str)]
+    sub["_pred_bin"] = [extract_bin(t) for t in sub["_pred_txt"]]
+    sub["_gt_bin"] = sub["bin"].fillna("none").astype(str)
+    pres = sub[sub["present"].astype(bool)].copy()
+    neg  = sub[~sub["present"].astype(bool)].copy()
+    yt = pres["rank"].astype(int).to_numpy()
+    pr = np.array([BIN2RANK.get(b, -1) for b in pres["_pred_bin"]], dtype=int)
+    val = pr >= 0
+    pr_pen = np.where(val, pr, np.where(yt <= 1, 3, 0))
+    ex_vec = (pr == yt).astype(int)
+    ex = float(ex_vec.mean() * 100.0)
+    pr_miss = np.where(val, pr, 4)
+    bal = float(balanced_accuracy_score(yt, pr_miss) * 100.0)
+    mae_v = float(np.abs(pr[val] - yt[val]).mean()) if val.any() else float("nan")
+    mae_p = float(np.abs(pr_pen - yt).mean())
+    qwk_v = qwk_score(yt[val], pr[val]) if val.any() else 0.0
+    sens = float(val.mean() * 100.0)
+    spec = float((neg["_pred_bin"] == "none").mean() * 100.0)
+    acc5 = float((sub["_pred_bin"] == sub["_gt_bin"]).mean() * 100.0)
+    per_bin = {b: float((pres.loc[pres["_gt_bin"] == b, "_pred_bin"] == b).mean() * 100.0) for b in BINS}
+    imgs_p = pres["img"].astype(str).to_numpy()
+    if fixed_boot_idxs is not None:
+        b_idxs = fixed_boot_idxs
     else:
-        mtex = f"\\texttt{{{mtex}}}"
-    p_d = "---" if r["model"] == "D_SACORN_r2" else fmt_p_tex(r["mcnemar_vs_D_present_p"])
+        _, igrp = np.unique(imgs_p, return_inverse=True)
+        nc = int(igrp.max()) + 1
+        crows = [np.where(igrp == c)[0] for c in range(nc)]
+        rng_iv = np.random.default_rng(42)
+        b_idxs = [np.concatenate([crows[c] for c in rng_iv.integers(0, nc, nc)]) for _ in range(2000)]
+    ci = np.percentile([ex_vec[bi].mean() * 100.0 for bi in b_idxs], [2.5, 97.5])
+    return {
+        "ex": ex, "ci": ci, "bal": bal, "mae_v": mae_v, "mae_p": mae_p, "qwk": qwk_v,
+        "sens": sens, "spec": spec, "acc5": acc5, "per_bin": per_bin,
+        "ex_vec": ex_vec, "imgs_p": imgs_p, "b_idxs": b_idxs,
+    }
+
+b1_specs = [
+    ("A0", "A0\\_VQAonly\\_r32", "iv_ps_A0.json"),
+    ("B_CE", "B\\_CE\\_r32", "iv_ps_B_CE.json"),
+    ("C_CORAL", "C\\_CORAL\\_r32", "iv_ps_C_CORAL.json"),
+    ("D_SACORN_r2", "D\\_SACORN\\_r2", "iv_ps_D_SACORN_r2.json"),
+    ("E_CLBRIDGE", "E\\_CLBRIDGE (Proposed)", "iv_ps_E_CLBRIDGE.json"),
+]
+b1_ev = {}
+shared_iv_boot = None
+for key, _, fn in b1_specs:
+    pdct = json.loads((tb_preds_dir / fn).read_text(encoding="utf-8"))
+    res = _eval_track_b_preds(pdct, tr_can, tr_uid_idx, fixed_boot_idxs=shared_iv_boot)
+    shared_iv_boot = res["b_idxs"]
+    b1_ev[key] = res
+
+d_iv = b1_ev["D_SACORN_r2"]
+b1_pvals_cl = []
+b1_pvals_mcn = []
+for key, _, _ in b1_specs:
+    if key == "D_SACORN_r2":
+        b1_pvals_mcn.append(None); b1_pvals_cl.append(None)
+    else:
+        ev = b1_ev[key]
+        cw = int(((ev["ex_vec"] == 1) & (d_iv["ex_vec"] == 0)).sum())
+        bl = int(((ev["ex_vec"] == 0) & (d_iv["ex_vec"] == 1)).sum())
+        b1_pvals_mcn.append(exact_mcnemar_p(cw, bl))
+        _, _, _, pc = cluster_paired_diff_test(ev["ex_vec"], d_iv["ex_vec"], ev["imgs_p"])
+        b1_pvals_cl.append(pc)
+b1_holm_cl = holm_bonferroni([p for p in b1_pvals_cl if p is not None])
+holm_iter_b1 = iter(b1_holm_cl)
+
+t8_p1 = []
+for idx_b, (key, disp, _) in enumerate(b1_specs):
+    r = b1_ev[key]
+    mtex = f"\\textbf{{\\texttt{{{disp}}}}}" if key == "E_CLBRIDGE" else f"\\texttt{{{disp}}}"
+    bins_str = f"{r['per_bin']['<5']:.1f} / {r['per_bin']['5-10']:.1f} / {r['per_bin']['11-20']:.1f} / {r['per_bin']['>20']:.1f}"
+    if b1_pvals_cl[idx_b] is None:
+        p_str = "---"
+    else:
+        ph = next(holm_iter_b1)
+        p_str = f"{fmt_p_tex(b1_pvals_mcn[idx_b])} / {fmt_p_tex(b1_pvals_cl[idx_b])} ({fmt_p_tex(ph)})"
     t8_p1.append(
-        f"{mtex} & {r['present_exact_acc']*100:.2f}\\% [{r['present_ci95_lo']*100:.2f}, {r['present_ci95_hi']*100:.2f}] & "
-        f"{r['present_bal_acc_4cls']*100:.2f}\\% & {r['present_mae_parsed']:.4f} ({r['present_mae_penalized']:.4f}) & "
-        f"{r['present_qwk_parsed']:.4f} & {r['sensitivity']*100:.2f}\\% / {r['specificity']*100:.2f}\\% & "
-        f"{r['overall_5cls_acc']*100:.2f}\\% & {p_d} \\\\"
+        f"{mtex} & {r['ex']:.2f}\\% [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}] & "
+        f"{r['bal']:.2f}\\% & {r['mae_v']:.4f} ({r['mae_p']:.4f}) & {r['qwk']:.4f} & "
+        f"{r['sens']:.2f}\\% / {r['spec']:.2f}\\% & {r['acc5']:.2f}\\% & {bins_str} & {p_str} \\\\"
     )
 
-b2_names = {
-    "E_CLBRIDGE_Normal": "E\\_CLBRIDGE (Normal Gate)",
-    "E_BridgeShuffle": "E\\_BridgeShuffle (Cross-Image)",
-    "E_GateZero": "E\\_GateZero ($g_g=g_s=0$)",
-}
+b2_specs = [
+    ("E_CLBRIDGE_Normal", "E\\_CLBRIDGE (Normal Gate)", "te_ps_E_normal.json", "te_unseen_fp_E_normal.json"),
+    ("E_BridgeShuffle", "E\\_BridgeShuffle (Cross-Image)", "te_ps_E_bridge_shuffle.json", "te_unseen_fp_E_bridge_shuffle.json"),
+    ("E_GateZero", "E\\_GateZero ($g_g=g_s=0$)", "te_ps_E_zero_gates.json", "te_unseen_fp_E_zero_gates.json"),
+]
+b2_ev = {}
+b2_unseen_em = {}
+for key, _, ps_fn, fp_fn in b2_specs:
+    pdct = json.loads((tb_preds_dir / ps_fn).read_text(encoding="utf-8"))
+    b2_ev[key] = _eval_track_b_preds(pdct, te_can, te_uid_idx, fixed_boot_idxs=boot_idxs)
+    fdct = json.loads((tb_preds_dir / fp_fn).read_text(encoding="utf-8"))
+    u_idxs = sorted([te_uid_idx[str(u)] for u in fdct.keys() if str(u) in te_uid_idx])
+    b2_unseen_em[key] = np.array([int(str(fdct[str(te_can["uid"].iloc[i])]).strip().lower() == str(te_can["answer"].iloc[i]).strip().lower()) for i in u_idxs])
+
+n_b2 = b2_ev["E_CLBRIDGE_Normal"]
+u_n_b2 = b2_unseen_em["E_CLBRIDGE_Normal"]
+b2_pvals_all = []
+for key, _, _, _ in b2_specs[1:]:
+    ev = b2_ev[key]
+    _, _, _, pc_pr = cluster_paired_diff_test(ev["ex_vec"], n_b2["ex_vec"], ev["imgs_p"])
+    cw_l = int(((ev["ex_vec"] == 1) & (n_b2["ex_vec"] == 0)).sum())
+    bl_l = int(((ev["ex_vec"] == 0) & (n_b2["ex_vec"] == 1)).sum())
+    pm_pr = exact_mcnemar_p(cw_l, bl_l)
+    cw_u = int(((b2_unseen_em[key] == 1) & (u_n_b2 == 0)).sum())
+    bl_u = int(((b2_unseen_em[key] == 0) & (u_n_b2 == 1)).sum())
+    pm_u = exact_mcnemar_p(cw_u, bl_u)
+    b2_pvals_all.append((key, pm_pr, pc_pr, pm_u))
+b2_holm_cl = holm_bonferroni([x[2] for x in b2_pvals_all] + [x[3] for x in b2_pvals_all])
+b2_pmap = {k: (pm_pr, pc_pr, b2_holm_cl[i], pm_u) for i, (k, pm_pr, pc_pr, pm_u) in enumerate(b2_pvals_all)}
+
 t8_p2 = []
-for key in ("E_CLBRIDGE_Normal", "E_BridgeShuffle", "E_GateZero"):
-    r = next(x for x in tb_master["track_b2_causal_ablation"] if x["condition"] == key)
-    mtex = f"\\textbf{{\\texttt{{{b2_names[key]}}}}}" if key == "E_CLBRIDGE_Normal" else f"\\texttt{{{b2_names[key]}}}"
-    pm_p = "---" if key == "E_CLBRIDGE_Normal" else fmt_p_tex(r["mcnemar_vs_normal_present_p"])
-    pm_fp = "---" if key == "E_CLBRIDGE_Normal" else fmt_p_tex(r["mcnemar_vs_normal_fp237_p"])
+for key, disp, _, _ in b2_specs:
+    r = b2_ev[key]
+    mtex = f"\\textbf{{\\texttt{{{disp}}}}}" if key == "E_CLBRIDGE_Normal" else f"\\texttt{{{disp}}}"
+    uem = b2_unseen_em[key].mean() * 100.0
+    if key == "E_CLBRIDGE_Normal":
+        p_str = "---"
+    else:
+        pm_pr, pc_pr, ph_pr, pm_u = b2_pmap[key]
+        p_str = f"{fmt_p_tex(pm_pr)} / {fmt_p_tex(pc_pr)} ({fmt_p_tex(pm_u)})"
     t8_p2.append(
-        f"{mtex} & {r['present_exact_acc']*100:.2f}\\% [{r['present_ci95_lo']*100:.2f}, {r['present_ci95_hi']*100:.2f}] & "
-        f"{r['acc_>20']*100:.2f}\\% & {r['present_mae_parsed']:.4f} ({r['present_mae_penalized']:.4f}) & "
-        f"{r['present_qwk_parsed']:.4f} & {r['sensitivity']*100:.2f}\\% / {r['specificity']*100:.2f}\\% & "
-        f"{r['overall_5cls_acc']*100:.2f}\\% & {r['fp237_em']*100:.2f}\\% ({pm_p} / {pm_fp}) \\\\"
+        f"{mtex} & {r['ex']:.2f}\\% [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}] & "
+        f"{r['per_bin']['>20']:.2f}\\% & {r['mae_v']:.4f} ({r['mae_p']:.4f}) & {r['qwk']:.4f} & "
+        f"{r['sens']:.2f}\\% / {r['spec']:.2f}\\% & {r['acc5']:.2f}\\% & {uem:.2f}\\% & {p_str} \\\\"
     )
 
 tab8_tex = (
     "\\begin{table*}[htbp]\n\\centering\n"
-    "\\caption{Checkpoint Inference Verification: Frame-Disjoint \\texttt{Internal Val} ($622$ Unseen Frames; $772$ Present / $1{,}110$ \\texttt{none}) and Causal Bridge Ablations on \\texttt{E\\_CLBRIDGE} ($1{,}925$ Test \\texttt{polyp\\_size} + $237$ Unseen \\texttt{finding\\_presence}).}\n"
+    "\\caption{Checkpoint Inference Verification: Frame-Disjoint \\texttt{Internal Val} ($320$ Size-Queried Frames of $622$ Unseen; $772$ Present / $1{,}110$ \\texttt{none}) and Causal Bridge Ablations on \\texttt{E\\_CLBRIDGE} ($1{,}925$ Test \\texttt{polyp\\_size} + $237$ Unseen \\texttt{finding\\_presence}).}\n"
     "\\label{tab:track_b_val_causal}\n"
     "\\resizebox{\\textwidth}{!}{%\n"
-    "\\begin{tabular}{@{}lccccccc@{}}\n\\toprule\n"
-    "\\multicolumn{8}{@{}l}{\\textbf{Panel A: Frame-Disjoint Internal Validation Holdout ($622$ Unseen Frames; $N_{\\text{present}}=772$, $N_{\\text{none}}=1{,}110$)}} \\\\\n"
+    "\\begin{tabular}{@{}lcccccccc@{}}\n\\toprule\n"
+    "\\multicolumn{9}{@{}l}{\\textbf{Panel A: Frame-Disjoint Internal Validation Holdout ($320$ Queried Frames of $622$; $N_{\\text{present}}=772$, $N_{\\text{none}}=1{,}110$)}} \\\\\n"
     "\\midrule\n"
-    "\\textbf{Model ($r=32$)} & \\textbf{Present Acc [95\\% CI]} & \\textbf{Bal Acc} & \\textbf{MAE (Val / Pen)} & \\textbf{QWK} & \\textbf{Sens / \\texttt{none} Spec} & \\textbf{5-Cls Acc} & \\textbf{McNemar $p$ vs \\texttt{D}} \\\\\n"
+    "\\textbf{Model ($r=32$)} & \\textbf{Present Acc [95\\% CI]} & \\textbf{Bal Acc} & \\textbf{MAE (Val / Pen)} & \\textbf{QWK} & \\textbf{Sens / \\texttt{none} Spec} & \\textbf{5-Cls Acc} & \\textbf{\\texttt{<5 / 5-10 / 11-20 / >20}} & \\textbf{$p_{\\text{McN}} / p_{\\text{clust}}$ ($p_{\\text{Holm}}$) vs \\texttt{D}} \\\\\n"
     "\\midrule\n" + "\n".join(t8_p1) + "\n\\midrule\n"
-    "\\multicolumn{8}{@{}l}{\\textbf{Panel B: Causal Test-Time Bridge Ablations on \\texttt{E\\_CLBRIDGE} ($N_{\\text{present}}=742$, $N_{\\text{none}}=1{,}183$, Unseen L1 $n=237$)}} \\\\\n"
+    "\\multicolumn{9}{@{}l}{\\textbf{Panel B: Causal Test-Time Bridge Ablations on \\texttt{E\\_CLBRIDGE} ($N_{\\text{present}}=742$, $N_{\\text{none}}=1{,}183$, Unseen L1 $n=237$)}} \\\\\n"
     "\\midrule\n"
-    "\\textbf{Test-Time Condition} & \\textbf{Present Acc [95\\% CI]} & \\textbf{$>20$\\,mm Acc} & \\textbf{MAE (Val / Pen)} & \\textbf{QWK} & \\textbf{Sens / \\texttt{none} Spec} & \\textbf{5-Cls Acc} & \\textbf{Unseen EM ($p_{\\text{pres}} / p_{\\text{L1}}$)} \\\\\n"
+    "\\textbf{Test-Time Condition} & \\textbf{Present Acc [95\\% CI]} & \\textbf{$>20$\\,mm Acc} & \\textbf{MAE (Val / Pen)} & \\textbf{QWK} & \\textbf{Sens / \\texttt{none} Spec} & \\textbf{5-Cls Acc} & \\textbf{Unseen L1 EM} & \\textbf{$p_{\\text{McN}} / p_{\\text{clust}}$ ($p_{\\text{L1}}$) vs Norm} \\\\\n"
     "\\midrule\n" + "\n".join(t8_p2) + "\n\\bottomrule\n"
-    "\\multicolumn{8}{@{}l}{\\footnotesize Unseen EM evaluates exact-string accuracy against canonical prose on the $237$ unseen L1 frames (where \\texttt{E\\_GateZero} collapses overall specificity $97.97\\% \\to 86.14\\%$, $p=1.66\\times 10^{-41}$).}\n"
+    "\\multicolumn{9}{@{}l}{\\footnotesize Both panels apply identical worst-case ordinal bin penalty ($\\max(y, 3-y)$) and $2{,}000$-replicate image-clustered bootstrap CIs matching Table~\\ref{tab:protocol_a_rigor}.}\\\\\n"
+    "\\multicolumn{9}{@{}l}{\\footnotesize Unseen L1 EM scores exact canonical string match on the $237$ unseen L1 frames (where \\texttt{E\\_GateZero} collapses specificity $97.97\\% \\to 86.14\\%$, $p=1.66\\times 10^{-41}$).}\n"
     "\\end{tabular}}\n\\end{table*}\n"
 )
 
-# Table 9 (Track B3 Head Calibration + Head-vs-BART Agreement & Track B4 L4 Latency/VRAM)
+# Table 9 (Track B3 Head Calibration + Head MAE/QWK + Readout Consistency & Track B4 L4 Mean+/-SD Latency/VRAM)
 b3_names = {"B_CE": "B\\_CE\\_r32", "C_CORAL": "C\\_CORAL\\_r32", "D_SACORN_r2": "D\\_SACORN\\_r2", "E_CLBRIDGE": "E\\_CLBRIDGE"}
 t9_p1 = []
 for r in tb_master["track_b3_head_calibration"]:
@@ -760,22 +873,22 @@ for r in tb_master["track_b3_head_calibration"]:
     sp_lbl = "Test ($742$)" if r["split"] == "Test_Present" else "Int. Val ($772$)"
     pref = f"\\textbf{{\\texttt{{{mtex}}}}}" if r["model"] == "E_CLBRIDGE" else f"\\texttt{{{mtex}}}"
     t9_p1.append(
-        f"{pref} & {sp_lbl} & {r['head_acc']*100:.2f}\\% & {r['ece_10bin']:.4f} & {r['mce_10bin']:.4f} & "
-        f"{r['nll']:.4f} & {r['brier']:.4f} & {r['bart_text_acc']*100:.2f}\\% & "
-        f"{r['head_vs_bart_agree']*100:.2f}\\% / {r['head_vs_bart_kappa']:.4f} \\\\"
+        f"{pref} & {sp_lbl} & {r['head_acc']*100:.2f}\\% & {r['head_mae']:.4f} / {r['head_qwk']:.4f} & "
+        f"{r['ece_10bin']:.4f} / {r['mce_10bin']:.4f} & {r['nll']:.4f} & {r['brier']:.4f} & "
+        f"{r['bart_text_acc']*100:.2f}\\% & {r['head_vs_bart_agree']*100:.2f}\\% / {r['head_vs_bart_kappa']:.4f} \\\\"
     )
 
+g48_mean = next(r["mean_ms"] for r in tb_master["track_b4_l4_efficiency"] if r["model"] == "Gautam_Qwen2.5VL_7B_ft" and r["max_new_tokens"] == 48)
 t9_p2 = []
 for r in tb_master["track_b4_l4_efficiency"]:
     mname = r["model"].replace("_", "\\_")
-    if r["model"] == "E_CLBRIDGE":
-        mname = f"\\textbf{{\\texttt{{{mname}}}}}"
-    else:
-        mname = f"\\texttt{{{mname}}}"
+    mname = f"\\textbf{{\\texttt{{{mname}}}}}" if r["model"] == "E_CLBRIDGE" else f"\\texttt{{{mname}}}"
+    spdup = f"{g48_mean / r['mean_ms']:.2f}$\\times$"
     t9_p2.append(
         f"{mname} & \\texttt{{{r['precision']}}} (b{r['num_beams']}, {r['max_new_tokens']}t) & "
-        f"{r['active_params']/1e6:.2f}M & {r['static_vram_mb']/1024:.2f}\\,GB & {r['peak_vram_mb']/1024:.2f}\\,GB & "
-        f"{r['mean_ms']:.1f} & {r['median_ms']:.1f} & {r['p95_ms']:.1f} & {r['throughput_qps']:.2f}\\,q/s \\\\"
+        f"{r['active_params']/1e6:.2f}M & {r['static_vram_mb']/1024:.2f} / {r['peak_vram_mb']/1024:.2f}\\,GB & "
+        f"{r['mean_ms']:.1f} $\\pm$ {r['std_ms']:.1f} & {r['median_ms']:.1f} & {r['p95_ms']:.1f} & "
+        f"{r['throughput_qps']:.2f}\\,q/s & {spdup} \\\\"
     )
 
 tab9_tex = (
@@ -786,13 +899,14 @@ tab9_tex = (
     "\\begin{tabular}{@{}lcccccccc@{}}\n\\toprule\n"
     "\\multicolumn{9}{@{}l}{\\textbf{Panel A: Standalone Auxiliary Head Calibration \\& Head-vs-BART Decoder Consistency}} \\\\\n"
     "\\midrule\n"
-    "\\textbf{Model} & \\textbf{Split ($N$)} & \\textbf{Head Acc} & \\textbf{ECE (10b)} & \\textbf{MCE} & \\textbf{NLL} & \\textbf{Brier} & \\textbf{BART Acc} & \\textbf{Agree (\\%) / $\\kappa$} \\\\\n"
+    "\\textbf{Model} & \\textbf{Split ($N$)} & \\textbf{Head Acc} & \\textbf{Head MAE / QWK} & \\textbf{ECE / MCE (10b)} & \\textbf{NLL} & \\textbf{Brier} & \\textbf{BART Acc} & \\textbf{Agree ($n_{\\text{valid}}$) / $\\kappa$} \\\\\n"
     "\\midrule\n" + "\n".join(t9_p1) + "\n\\midrule\n"
-    "\\multicolumn{9}{@{}l}{\\textbf{Panel B: Unified Single-GPU Inference Latency and Peak VRAM on NVIDIA L4 (Matched Stratified Queries)}} \\\\\n"
+    "\\multicolumn{9}{@{}l}{\\textbf{Panel B: Unified Single-GPU Inference Latency (Mean $\\pm$ SD) and Peak VRAM on NVIDIA L4 (Matched Stratified Queries)}} \\\\\n"
     "\\midrule\n"
-    "\\textbf{Model} & \\textbf{Decode Setting} & \\textbf{Params} & \\textbf{Static VRAM} & \\textbf{Peak VRAM} & \\textbf{Mean (ms)} & \\textbf{Med (ms)} & \\textbf{p95 (ms)} & \\textbf{Throughput} \\\\\n"
+    "\\textbf{Model} & \\textbf{Decode Setting} & \\textbf{Params} & \\textbf{Static / Peak VRAM} & \\textbf{Mean $\\pm$ SD (ms)} & \\textbf{Med (ms)} & \\textbf{p95 (ms)} & \\textbf{Throughput} & \\textbf{Speedup vs 7B} \\\\\n"
     "\\midrule\n" + "\n".join(t9_p2) + "\n\\bottomrule\n"
-    "\\multicolumn{9}{@{}l}{\\footnotesize Relative to \\texttt{Gautam\\_Qwen2.5VL\\_7B\\_ft} ($2{,}410.1$\\,ms, $18.14$\\,GB peak VRAM), \\texttt{E\\_CLBRIDGE} runs $6.82\\times$ faster ($\\text{beam}=3$) / $7.72\\times$ faster ($\\text{beam}=1$) at $8.72\\times$ less VRAM.}\n"
+    "\\multicolumn{9}{@{}l}{\\footnotesize Panel~A: \\texttt{Agree} and $\\kappa$ evaluate paired numeric predictions ($n_{\\text{valid}}$, e.g.\\ $730/742$ Test and $744/772$ Int.\\ Val for \\texttt{E\\_CLBRIDGE}); \\texttt{BART Acc} evaluates fixed $N$.}\\\\\n"
+    "\\multicolumn{9}{@{}l}{\\footnotesize Panel~B: Relative to \\texttt{Gautam\\_Qwen2.5VL\\_7B\\_ft} ($2{,}410.1\\pm 1{,}007.9$\\,ms at \\texttt{beam=1}, $18.14$\\,GB peak VRAM), \\texttt{E\\_CLBRIDGE} runs $6.82\\times$ (b3) / $7.72\\times$ (b1) faster at $8.72\\times$ less VRAM.}\n"
     "\\end{tabular}}\n\\end{table*}\n"
 )
 
