@@ -1,0 +1,29 @@
+# Python / Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments & Secrets
+.env
+.env.*
+venv/
+.venv/
+
+# Large Model Checkpoints & Datasets (host externally / Hugging Face)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+data/
+datasets/
+all_images/
+checkpoints/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,18 @@
+# Core Deep Learning & Florence-2 LoRA Stack (Track B Verified)
+torch>=2.1.0
+transformers==4.49.0
+peft>=0.20.0
+datasets>=2.18.0
+accelerate>=0.27.0
+einops>=0.7.0
+timm>=0.9.16
+pillow>=10.0.0
+
+# Scientific Computing, Statistics & Visualization
+numpy>=1.26.0
+pandas>=2.1.0
+scipy>=1.11.0
+scikit-learn>=1.4.0
+matplotlib>=3.8.0
+tqdm>=4.66.0
+pytest>=8.0.0
