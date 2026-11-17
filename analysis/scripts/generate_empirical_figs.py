@@ -122,7 +122,7 @@ def make_fig3a():
     ]
     fig = plt.figure(figsize=(19.2, 11.6))
     gs = gridspec.GridSpec(4, 7, width_ratios=[1, 1, 1, 1, 1, 1, 1.55], wspace=0.22, hspace=0.30, bottom=0.09, top=0.90)
-    fig.suptitle("Cross-Method Spatial Attention Maps Across ESGE Size Bins with Verified CL-Bridge Internal Signals",
+    fig.suptitle("Cross-Method Spatial Attention Maps Across Kvasir-VQA-x1 Size Bins with Verified CL-Bridge Internal Signals",
                  fontsize=12.5, fontweight="bold", y=0.96)
 
     for r_i, (row_lbl, iid, q_sub) in enumerate(rows_spec):

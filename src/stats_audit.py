@@ -15,7 +15,7 @@ def cluster_bootstrap_ci(
     """Compute 95% CI resampled over image_id clusters."""
     rng = np.random.default_rng(seed)
     df_tmp = pd.DataFrame({"c": list(clusters), "yt": list(y_true), "yp": list(y_pred)})
-    grouped = [g for _, g in df_tmp.groupby("c", sort=False)]
+    grouped = [g for _, g in df_tmp.groupby("c", sort=True)]
     n_c = len(grouped)
     accs = []
     for _ in range(n_boot):
@@ -78,7 +78,7 @@ def compute_polyp_metrics(
 
     pen_yp = pres["yp_idx"].fillna(-99).to_numpy()
     yt_np = pres["yt_idx"].to_numpy()
-    pen_err = np.where(pres["is_parsed_bin"].to_numpy(), np.abs(pen_yp - yt_np), 3.0)
+    pen_err = np.where(pres["is_parsed_bin"].to_numpy(), np.abs(pen_yp - yt_np), np.maximum(yt_np, 3.0 - yt_np))
     parsed_sub = pres[pres["is_parsed_bin"]]
     mae_parsed = float(np.abs(parsed_sub["yp_idx"] - parsed_sub["yt_idx"]).mean()) if len(parsed_sub) else float("nan")
     adj_parsed = float((np.abs(parsed_sub["yp_idx"] - parsed_sub["yt_idx"]) <= 1).mean()) if len(parsed_sub) else 0.0

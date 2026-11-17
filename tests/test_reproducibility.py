@@ -69,6 +69,20 @@ class TestParsingAndStats(unittest.TestCase):
         self.assertAlmostEqual(out["present_exact_acc"], 2 / 3)
         self.assertAlmostEqual(out["specificity"], 1.0)
         self.assertAlmostEqual(out["sensitivity"], 2 / 3)
+        self.assertAlmostEqual(out["present_mae_penalized"], 1.0)
+
+        # Missed y=2 ('11-20') receives max(2, 3-2)=2.0 worst-case ordinal penalty (not 3.0)
+        df_mid = pd.DataFrame(
+            {
+                "uid": ["m1"],
+                "img": ["img_m1"],
+                "bin": ["11-20"],
+                "present": [True],
+                "answer": ["11-20 mm"],
+            }
+        )
+        out_mid = compute_polyp_metrics(df_mid, {"m1": "none"}, n_boot=20)
+        self.assertAlmostEqual(out_mid["present_mae_penalized"], 2.0)
 
 
 class TestPromptsAndRepoIntegrity(unittest.TestCase):

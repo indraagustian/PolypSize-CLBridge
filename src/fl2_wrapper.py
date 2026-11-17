@@ -48,7 +48,7 @@ def build_florence2_clbridge(
     lora_r: int = 32,
     lora_alpha: int = 64,
     lora_dropout: float = 0.05,
-    target_modules=("q_proj", "k_proj", "v_proj", "out_proj"),
+    target_modules=("q_proj", "qkv", "proj", "v_proj"),
     unfreeze_img_proj: bool = True,
     device: Optional[torch.device] = None,
 ):
@@ -66,7 +66,7 @@ def build_florence2_clbridge(
         lora_dropout=lora_dropout,
         target_modules=list(target_modules),
         bias="none",
-        task_type="CAUSAL_LM",
+        task_type="SEQ_2_SEQ_LM",
     )
     model = get_peft_model(base, cfg)
     core = unwrap_florence_core(model)

@@ -24,13 +24,14 @@ REPORT = EXP / "TrackB_Inference_Audit" / "track_b_master_report.json"
 
 tb = json.loads(REPORT.read_text(encoding="utf-8"))
 
-# Also pull Test accuracies from canonical Stage2/Stage4 eval results for Panel (a) pairing
+# Pull exact unrounded Test accuracies for Panel (a) pairing (A0 from 263/715 exact=263/742=35.44? No, 273/742)
+b3_te_map = {r["model"]: r["bart_text_acc"] * 100.0 for r in tb["track_b3_head_calibration"] if r["split"] == "Test_Present"}
 test_acc_map = {
-    "A0": 36.79,
-    "B_CE": 51.08,
-    "C_CORAL": 52.02,
-    "D_SACORN_r2": 61.05,
-    "E_CLBRIDGE": 67.12,
+    "A0": 36.79245283018868,
+    "B_CE": b3_te_map["B_CE"],
+    "C_CORAL": b3_te_map["C_CORAL"],
+    "D_SACORN_r2": b3_te_map["D_SACORN_r2"],
+    "E_CLBRIDGE": b3_te_map["E_CLBRIDGE"],
 }
 
 fig, axes = plt.subplots(2, 2, figsize=(14.4, 10.4))
@@ -117,7 +118,7 @@ ag_iv = [b3_iv[m]["head_vs_bart_agree"] * 100.0 for m in m_ord]
 w3 = 0.25
 ba1 = ax.bar(x3 - w3, h_te, width=w3, color="#6366f1", edgecolor="#0f172a", lw=0.8, label="Head Alone (Test, N=742)")
 ba2 = ax.bar(x3, b_te, width=w3, color="#14b8a6", edgecolor="#0f172a", lw=0.8, label="BART Text (Test, N=742)")
-ba3 = ax.bar(x3 + w3, ag_te, width=w3, color="#1e293b", edgecolor="#0f172a", lw=0.8, label="Head-vs-BART Agree (%)")
+ba3 = ax.bar(x3 + w3, ag_te, width=w3, color="#1e293b", edgecolor="#0f172a", lw=0.8, label="Head-vs-BART Agree (%, n_valid)")
 for bars in (ba1, ba2, ba3):
     for bar in bars:
         h = bar.get_height()
