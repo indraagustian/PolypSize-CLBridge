@@ -3,7 +3,7 @@
 Official code, evaluation harnesses, prompt specifications, and statistical audit scripts accompanying:
 
 > **Closed-Loop Ordinal Visual Token Modulation for Endoscopic Polyp Sizing in Compact Vision-Language Models**  
-> Ruvita Faurina, Teguh Bharata Adji, Sunu Wibirama*, Indra Agustian (*Results in Engineering*, Elsevier — Major Revision)
+> Ruvita Faurina, Teguh Bharata Adji, Sunu Wibirama*, Indra Agustian (Manuscript on progress)
 
 ---
 
