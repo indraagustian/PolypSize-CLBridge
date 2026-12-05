@@ -76,4 +76,26 @@ This validates syntax across every source and figure/table script, `extract_bin`
 
 ## Citation
 
-If you use this code, please cite the accompanying manuscript and the underlying `Kvasir-VQA-x1` benchmark (`SimulaMet/Kvasir-VQA-x1`).
+If you use this code or reproducibility package in your research, please cite this GitHub repository (and the accompanying manuscript) together with the underlying `Kvasir-VQA-x1` benchmark (`SimulaMet/Kvasir-VQA-x1`):
+
+```bibtex
+@misc{faurina2026clbridge,
+  title={Closed-Loop Ordinal Visual Token Modulation for Endoscopic Polyp Sizing in Compact Vision-Language Models},
+  author={Faurina, Ruvita and Adji, Teguh Bharata and Wibirama, Sunu and Agustian, Indra},
+  year={2026},
+  howpublished={\url{https://github.com/indraagustian/PolypSize-CLBridge}},
+  note={Reproducibility code and evaluation suite for Results in Engineering (Elsevier)}
+}
+
+@inproceedings{gautam2025kvasir,
+  title={Kvasir-{VQA-x1}: A multimodal dataset for medical reasoning and robust {MedVQA} in gastrointestinal endoscopy},
+  author={Gautam, Sushant and Riegler, Michael A and Halvorsen, P{\aa}l},
+  booktitle={MICCAI Workshop on Data Engineering in Medical Imaging},
+  series={Lecture Notes in Computer Science},
+  volume={16191},
+  pages={53--63},
+  year={2025},
+  organization={Springer},
+  doi={10.1007/978-3-032-08009-7_6}
+}
+```
