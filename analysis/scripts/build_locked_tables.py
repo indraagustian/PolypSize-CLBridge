@@ -1,4 +1,4 @@
-"""Build verified Table 1-7 LaTeX files and Markdown audit sheet directly from raw artifacts."""
+"""Build verified Tables 1-10 LaTeX files and Markdown audit sheet directly from raw artifacts."""
 from pathlib import Path
 from math import comb
 import glob
@@ -546,15 +546,15 @@ Stage~1 Linear Probe ($r=8$) & \texttt{{base\_proj (768d)}} & CV AUC ${b_prj['au
 Stage~1 Linear Probe ($r=8$) & \texttt{{exp1\_raw (1024d)}} & CV AUC ${e_raw['auc_mean']:.4f}\pm{e_raw['auc_std']:.4f}$, MAE ${e_raw['mae_mean']:.4f}$ & Unconstrained VQA erodes raw features \\
 Stage~1 Linear Probe ($r=8$) & \texttt{{exp1\_proj (768d)}} & CV AUC ${e_prj['auc_mean']:.4f}\pm{e_prj['auc_std']:.4f}$, MAE ${e_prj['mae_mean']:.4f}$ & AUC erosion: $+0.0355$ $[+0.0119, +0.0589]$ \\
 \midrule
-Stage~2c Shift ($r=8$) & $\alpha=0.5141$ (\texttt{{total\_ss}}$^\dagger$) & ${d51['total_ss']:,.1f}$ (img ${d51['per_image_%']:.2f}\%$, cos ${a51['cos_mean']:.4f}$) & Induces $-10.68\%$ landmark negative transfer \\
-Stage~2c Shift ($r=8$) & $\alpha=0.05$ (\texttt{{total\_ss}}$^\dagger$) & ${d05['total_ss']:,.1f}$ ($-49.2\%$; img ${d05['per_image_%']:.2f}\%$, cos ${a05['cos_mean']:.4f}$) & Restores directionality (${a05['ratio']:.2f}\times$ null) \& Acc $41.51\%$ \\
+Stage~2c Shift ($r=8$) & $\alpha=0.5141$ ($\|\Delta\|_F^2$ shift$^\dagger$) & ${d51['total_ss']:,.1f}$ (img ${d51['per_image_%']:.2f}\%$, cos ${a51['cos_mean']:.4f}$) & Induces $10.68\%$ landmark negative transfer \\
+Stage~2c Shift ($r=8$) & $\alpha=0.05$ ($\|\Delta\|_F^2$ shift$^\dagger$) & ${d05['total_ss']:,.1f}$ ($-49.2\%$; img ${d05['per_image_%']:.2f}\%$, cos ${a05['cos_mean']:.4f}$) & Restores directionality (${a05['ratio']:.2f}\times$ null) \& Acc $41.51\%$ \\
 \midrule
 Stage~4 Probe (Base Ref) & \texttt{{Base\_proj (768d)}} & CV AUC ${tb5_map[('Base','proj_768')]['auc_mean']:.4f}\pm{tb5_map[('Base','proj_768')]['auc_std']:.4f}$, Acc ${tb5_map[('Base','proj_768')]['acc_mean']*100:.2f}\%$ & Replicates Stage~1 zero-shot baseline (shuf ${tb5_map[('Base','proj_768')]['shuffle_auc']:.4f}$) \\
 Stage~4 Probe ($r=32$) & \texttt{{D\_SACORN\_r2 proj (768d)}} & CV AUC ${tb5_map[('D_SACORN_r2','proj_768')]['auc_mean']:.4f}\pm{tb5_map[('D_SACORN_r2','proj_768')]['auc_std']:.4f}$, MAE ${tb5_map[('D_SACORN_r2','proj_768')]['mae_mean']:.4f}$ & Spatial ordinal supervision lifts Acc to ${tb5_map[('D_SACORN_r2','proj_768')]['acc_mean']*100:.2f}\%$ \\
 Stage~4 Probe ($r=32$) & \texttt{{E\_prebridge proj (768d)}} & CV AUC ${tb5_map[('E_prebridge','proj_768')]['auc_mean']:.4f}\pm{tb5_map[('E_prebridge','proj_768')]['auc_std']:.4f}$, MAE ${tb5_map[('E_prebridge','proj_768')]['mae_mean']:.4f}$ & Coupled projector unfreezing reaches ${tb5_map[('E_prebridge','proj_768')]['acc_mean']*100:.2f}\%$ Acc \\
 Stage~4 Probe ($r=32$) & \texttt{{E\_postbridge proj (768d)}} & CV AUC ${tb5_map[('E_postbridge','proj_768')]['auc_mean']:.4f}\pm{tb5_map[('E_postbridge','proj_768')]['auc_std']:.4f}$, MAE ${tb5_map[('E_postbridge','proj_768')]['mae_mean']:.4f}$ & Peak probe separability: Acc ${tb5_map[('E_postbridge','proj_768')]['acc_mean']*100:.2f}\%$, Adj ${tb5_map[('E_postbridge','proj_768')]['adj_mean']*100:.2f}\%$ \\
 \bottomrule
-\multicolumn{{4}}{{@{{}}l}}{{\footnotesize $^\dagger$\texttt{{total\_ss}} denotes Frobenius sum-of-squares $\|\Delta\|_{{F}}^{{2}}$ over $(400, 577, 768)$ token shifts vs \texttt{{exp1}}. All Stage~4 shuffled-label controls remain at chance (${tb5_map[('D_SACORN_r2','proj_768')]['shuffle_auc']:.4f}$--${tb5_map[('E_prebridge','proj_768')]['shuffle_auc']:.4f}$).}}
+\multicolumn{{4}}{{@{{}}l}}{{\footnotesize $^\dagger$$\|\Delta\|_F^2$ denotes Frobenius sum-of-squares representation-shift energy over $(400, 577, 768)$ token shifts relative to pure-VQA \texttt{{Exp1}}. All Stage~4 shuffled-label controls remain at chance (${tb5_map[('D_SACORN_r2','proj_768')]['shuffle_auc']:.4f}$--${tb5_map[('E_prebridge','proj_768')]['shuffle_auc']:.4f}$).}}
 \end{{tabular}}}}
 \end{{table}}
 """

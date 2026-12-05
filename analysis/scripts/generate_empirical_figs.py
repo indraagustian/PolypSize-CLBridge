@@ -1,7 +1,9 @@
-"""Generate verified Q1 figures (Fig 3a, 3b, 3c, 4, 5, 6, 7) directly from raw artifacts."""
+"""Generate RINENG print-scale empirical figures (Fig 3a, 3b, 3c, 4, 5, 6, 7) with 7-8 pt typography."""
 from pathlib import Path
 import glob
 import json
+import os
+import textwrap
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -13,29 +15,30 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 
 plt.rcParams.update({
-    "font.family": "DejaVu Serif",
-    "font.size": 9,
-    "axes.titlesize": 10,
-    "axes.labelsize": 9,
-    "xtick.labelsize": 8,
-    "ytick.labelsize": 8,
+    "font.family": "DejaVu Sans",
+    "mathtext.fontset": "dejavusans",
+    "font.size": 7.5,
+    "axes.titlesize": 8.2,
+    "axes.labelsize": 7.8,
+    "xtick.labelsize": 7.2,
+    "ytick.labelsize": 7.2,
     "figure.facecolor": "white",
     "savefig.facecolor": "white",
 })
 
-ROOT = Path(__file__).resolve().parents[2]
-EXP = ROOT.parent / "experiments"
-IMG_DIR = ROOT.parent / "all_images"
-FIG_DIR = ROOT / "Paper_Q1_PolypSize_RINENG" / "Fig"
+PKG_ROOT = Path(__file__).resolve().parents[2]
+DATA_ROOT = Path(os.environ.get("KVASIR_VQA_X1_ROOT", PKG_ROOT.parent / "KvasirVQAX1"))
+ROOT = DATA_ROOT / "PolypSize"
+EXP = DATA_ROOT / "experiments"
+IMG_DIR = DATA_ROOT / "all_images"
+FIG_DIR = PKG_ROOT / "01_Main_Manuscript" / "TeX_Source" / "Fig"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 BINS = ["<5", "5-10", "11-20", ">20"]
-BIN_DISP = ["<5 mm", "5-10 mm", "11-20 mm", ">20 mm"]
 
-# Load attention cache
-attn = np.load(ROOT / "figures_q1_manuscript" / "cache" / "multimethod_spatial_attention_cache.npz", allow_pickle=True)["attn_data"].item()
+attn = np.load(ROOT / "figures_q1_manuscript" / "cache" / "multimethod_spatial_attention_cache.npz",
+               allow_pickle=True)["attn_data"].item()
 
-# Load raw present_rows_scored.csv & results.json
 PATHS = {
     "A0": EXP / "Stage2_CORAL_linear" / "prediction_rank32" / "20260916-060029*",
     "B_CE": EXP / "Stage2_CORAL_linear" / "prediction_rank32" / "20260929-030410*",
@@ -54,8 +57,8 @@ GT_MAP = DFS["E_CLBRIDGE"].groupby("img_id")["_bin"].first().to_dict()
 
 
 def save_both(fig, stem):
-    fig.savefig(FIG_DIR / f"{stem}.png", dpi=300, bbox_inches="tight")
-    fig.savefig(FIG_DIR / f"{stem}.pdf", bbox_inches="tight")
+    fig.savefig(FIG_DIR / f"{stem}.png", dpi=450, bbox_inches="tight", pad_inches=0.03)
+    fig.savefig(FIG_DIR / f"{stem}.pdf", bbox_inches="tight", pad_inches=0.03)
     plt.close(fig)
     print("Saved", stem)
 
@@ -97,33 +100,32 @@ def lookup_pred(model_key, iid, q_sub):
     if ok == 1:
         tag, col = "Exact", "#0f766e"
     elif pd.notna(pr) and abs(float(pr) - float(gr)) <= 1:
-        tag, col = "Adj +/-1", "#b45309"
+        tag, col = "Adj ±1", "#b45309"
     else:
         tag, col = "Miss", "#b91c1c"
     return pbin, tag, col, gt, txt, str(r["question"]), int(r["complexity"])
 
 
 # ==============================================================================
-# FIGURE 3A: Cross-Method Spatial Attribution Maps Across All 4 ESGE Bins
+# FIGURE 3A (Manuscript Fig. 6): Cross-Method Spatial Attribution Maps (4x7)
 # ==============================================================================
 def make_fig3a():
     rows_spec = [
-        ("Row 1: Diminutive (<5 mm)", "cl8k2u1po1dyf08328p936k73", "Is there any text visible"),
-        ("Row 2: Small (5-10 mm)", "cl8k2u1s11gpf0832hipmbz0n", "where is the"),
-        ("Row 3: Large (11-20 mm)", "cl8k2u1rl1gbr08324xw49hdq", "Have all polyps"),
-        ("Row 4: Giant (>20 mm)", "cl8k2u1qw1fcr0832b2q41nt8", "What procedure"),
+        ("Diminutive\n(<5 mm)", "cl8k2u1po1dyf08328p936k73", "Is there any text visible"),
+        ("Small\n(5–10 mm)", "cl8k2u1s11gpf0832hipmbz0n", "where is the"),
+        ("Intermediate\n(11–20 mm)", "cl8k2u1rl1gbr08324xw49hdq", "Have all polyps"),
+        ("Large\n(>20 mm)", "cl8k2u1qw1fcr0832b2q41nt8", "What procedure"),
     ]
     cols = [
-        ("A0", "A0 (VQA-Only)", "A0"),
-        ("B_CE", "B (CE Head)", "CE"),
-        ("C_CORAL", "C (CORAL)", "CORAL"),
-        ("D_SACORN_r2", "D (SA-CORN)", "SA_CORN"),
-        ("E_CLBRIDGE", "E (CL-Bridge)", "CL_BRIDGE"),
+        ("A0", "A0", "A0"),
+        ("B_CE", "B (CE)", "CE"),
+        ("C_CORAL", "CORAL", "CORAL"),
+        ("D_SACORN_r2", "SA-CORN", "SA_CORN"),
+        ("E_CLBRIDGE", "CL-Bridge", "CL_BRIDGE"),
     ]
-    fig = plt.figure(figsize=(19.2, 11.6))
-    gs = gridspec.GridSpec(4, 7, width_ratios=[1, 1, 1, 1, 1, 1, 1.55], wspace=0.22, hspace=0.30, bottom=0.09, top=0.90)
-    fig.suptitle("Cross-Method Spatial Attention Maps Across Kvasir-VQA-x1 Size Bins with Verified CL-Bridge Internal Signals",
-                 fontsize=12.5, fontweight="bold", y=0.96)
+    fig = plt.figure(figsize=(7.25, 5.15))
+    gs = gridspec.GridSpec(4, 7, width_ratios=[1, 1, 1, 1, 1, 1, 1.48],
+                           wspace=0.14, hspace=0.42, bottom=0.11, top=0.94, left=0.07, right=0.99)
 
     for r_i, (row_lbl, iid, q_sub) in enumerate(rows_spec):
         img = load_img_rgb(iid)
@@ -131,63 +133,67 @@ def make_fig3a():
         ax0.imshow(img)
         ax0.axis("off")
         gt_bin = GT_MAP[iid]
-        ax0.text(0.04, 0.94, f"GT: {gt_bin} mm\n{iid[:11]}..", transform=ax0.transAxes,
-                 va="top", ha="left", fontsize=7.5, color="white", fontweight="bold",
-                 bbox=dict(boxstyle="round,pad=0.25", fc="#0f172a", ec="#38bdf8", lw=0.8, alpha=0.88))
-        ax0.set_ylabel(row_lbl, fontsize=8.5, fontweight="bold", labelpad=8)
-        ax0.yaxis.set_visible(True); ax0.set_yticks([]); ax0.set_xticks([])
-        for sp in ax0.spines.values(): sp.set_visible(False)
+        ax0.text(0.05, 0.93, f"GT: {gt_bin}", transform=ax0.transAxes,
+                 va="top", ha="left", fontsize=6.6, color="white", fontweight="bold",
+                 bbox=dict(boxstyle="round,pad=0.18", fc="#0f172a", ec="#38bdf8", lw=0.7, alpha=0.90))
+        ax0.text(-0.14, 0.50, row_lbl, transform=ax0.transAxes, rotation=90,
+                 va="center", ha="center", fontsize=6.8, fontweight="bold", color="#0f172a")
         if r_i == 0:
-            ax0.set_title("(a) Raw Endoscopy", fontsize=9, fontweight="bold", pad=8)
+            ax0.set_title("(a) Frame", fontsize=7.4, fontweight="bold", pad=5)
 
         for c_i, (mkey, mtitle, nkey) in enumerate(cols, start=1):
             ax = fig.add_subplot(gs[r_i, c_i])
             rec = attn[iid][nkey]
             overlay_attn(ax, img, rec["map24"])
             pbin, tag, col, _, _, _, _ = lookup_pred(mkey, iid, q_sub)
-            ax.text(0.5, -0.10, f"Pred: {pbin} ({tag}) | H={rec['entropy']:.2f}",
-                    transform=ax.transAxes, ha="center", va="top", fontsize=7.2,
-                    fontweight="bold", color=col,
-                    bbox=dict(boxstyle="round,pad=0.18", fc="#f8fafc", ec=col, lw=0.8))
+            short_tag = "OK" if tag == "Exact" else ("±1" if "Adj" in tag else "Miss")
+            ax.text(0.5, -0.06, f"{pbin} ({short_tag})\nH={rec['entropy']:.2f}",
+                    transform=ax.transAxes, ha="center", va="top", fontsize=6.5,
+                    fontweight="bold", color=col, linespacing=1.12,
+                    bbox=dict(boxstyle="round,pad=0.14", fc="#f8fafc", ec=col, lw=0.65))
             if r_i == 0:
-                ax.set_title(f"({chr(97+c_i)}) {mtitle}", fontsize=9, fontweight="bold",
-                             color="#0f766e" if nkey == "CL_BRIDGE" else "#1e293b", pad=8)
+                ax.set_title(f"({chr(97+c_i)}) {mtitle}", fontsize=7.4, fontweight="bold",
+                             color="#0f766e" if nkey == "CL_BRIDGE" else "#1e293b", pad=5)
 
-        # Panel (g): CL-Bridge internal vector bar chart
         ax_b = fig.add_subplot(gs[r_i, 6])
         pos_b = ax_b.get_position()
-        ax_b.set_position([pos_b.x0 + 0.032, pos_b.y0, pos_b.width - 0.032, pos_b.height])
+        ax_b.set_position([pos_b.x0 + 0.038, pos_b.y0, pos_b.width - 0.038, pos_b.height])
         cl = attn[iid]["CL_BRIDGE"]
         cp = cl["cum_probs"]
         ast = cl["area_stats"]
-        labels = ["P(>=5)", "P(>=11)", "P(>20)", "mu_gate", "H(a)"]
+        labels = ["P≥5", "P≥11", "P>20", "μ_g", "H(a)"]
         vals = [float(cp[0]), float(cp[1]), float(cp[2]), float(ast[0]), float(cl["entropy"])]
         colors = ["#0ea5e9", "#6366f1", "#e11d48", "#10b981", "#475569"]
         y_pos = np.arange(len(labels))
-        bars = ax_b.barh(y_pos, vals, color=colors, edgecolor="#1e293b", linewidth=0.6, height=0.62)
+        bars = ax_b.barh(y_pos, vals, color=colors, edgecolor="#1e293b", linewidth=0.5, height=0.64)
         ax_b.set_yticks(y_pos)
-        ax_b.set_yticklabels(labels, fontsize=7.6)
+        ax_b.set_yticklabels(labels, fontsize=6.6)
         ax_b.invert_yaxis()
-        ax_b.set_xlim(0, 1.24)
-        ax_b.axvline(0.5, color="#94a3b8", ls="--", lw=0.8)
+        ax_b.set_xlim(0, 1.38)
+        ax_b.set_xticks([0.0, 0.5, 1.0])
+        ax_b.tick_params(axis="x", labelsize=6.5, pad=1)
+        ax_b.axvline(0.5, color="#94a3b8", ls="--", lw=0.7)
         for bar, v in zip(bars, vals):
-            ax_b.text(v + 0.03, bar.get_y() + bar.get_height()/2, f"{v:.2f}", va="center", fontsize=7.5, fontweight="bold")
+            ax_b.text(v + 0.04, bar.get_y() + bar.get_height() / 2, f"{v:.2f}",
+                      va="center", fontsize=6.5, fontweight="bold")
         ax_b.grid(axis="x", ls=":", alpha=0.4)
-        ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
+        ax_b.spines["top"].set_visible(False)
+        ax_b.spines["right"].set_visible(False)
         if r_i == 0:
-            ax_b.set_title("(g) CL-Bridge Probs & Gate", fontsize=9, fontweight="bold", pad=8)
+            ax_b.set_title("(g) Bridge State", fontsize=7.4, fontweight="bold", pad=5)
 
-    cax = fig.add_axes([0.22, 0.032, 0.50, 0.015])
+    cax = fig.add_axes([0.18, 0.038, 0.56, 0.016])
     sm = matplotlib.cm.ScalarMappable(norm=matplotlib.colors.Normalize(0.0, 1.0), cmap="turbo")
     cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
-    cb.set_label("Per-Image Normalized Attention Intensity ([5th, 99.5th] Percentile Clipped to [0, 1])", fontsize=8.5, fontweight="bold")
-    cb.ax.tick_params(labelsize=8)
+    cb.set_label("Per-Image Attention Intensity ([5th, 99.5th] Percentile Scaled to [0, 1])",
+                 fontsize=7.2, fontweight="bold", labelpad=2)
+    cb.ax.tick_params(labelsize=6.8, pad=1)
 
     save_both(fig, "fig3a_multimethod_4sizes_attention")
 
 
 # ==============================================================================
-# FIGURE 3B: Gate-Scalar Scaling, Entropy Contraction, & Falsified Area Metric
+# FIGURE 3B (Manuscript Fig. 7): Gate Scaling, Entropy Collapse, & Tail Sweep
 # ==============================================================================
 def make_fig3b():
     ranks, mu_vals, mu_sa_vals, aa_vals = [], [], [], []
@@ -199,145 +205,162 @@ def make_fig3b():
             mu_sa_vals.append(float(rec["SA_CORN"]["area_stats"][0]))
             rp = np.asarray(rec["CL_BRIDGE"]["raw_prob"], dtype=float)
             aa_vals.append(float((rp > (1.5 / 576.0)).mean() * 100.0))
-    ranks = np.array(ranks); mu_vals = np.array(mu_vals); mu_sa_vals = np.array(mu_sa_vals); aa_vals = np.array(aa_vals)
+    ranks = np.array(ranks)
+    mu_vals = np.array(mu_vals)
+    mu_sa_vals = np.array(mu_sa_vals)
+    aa_vals = np.array(aa_vals)
     rho_mu, p_mu = stats.spearmanr(ranks, mu_vals)
     rho_sa, p_sa = stats.spearmanr(ranks, mu_sa_vals)
     rho_aa, p_aa = stats.spearmanr(ranks, aa_vals)
 
     ents_dict = {
-        "A0\n(VQA-Only)": [float(attn[k]["A0"]["entropy"]) for k in attn],
-        "Variant B\n(CE Head)": [float(attn[k]["CE"]["entropy"]) for k in attn],
-        "Variant C\n(CORAL)": [float(attn[k]["CORAL"]["entropy"]) for k in attn],
-        "Variant D\n(SA-CORN)": [float(attn[k]["SA_CORN"]["entropy"]) for k in attn],
-        "Proposed\n(CL-Bridge)": [float(attn[k]["CL_BRIDGE"]["entropy"]) for k in attn],
+        "A0": [float(attn[k]["A0"]["entropy"]) for k in attn],
+        "CE": [float(attn[k]["CE"]["entropy"]) for k in attn],
+        "CORAL": [float(attn[k]["CORAL"]["entropy"]) for k in attn],
+        "SA-\nCORN": [float(attn[k]["SA_CORN"]["entropy"]) for k in attn],
+        "CL-\nBridge": [float(attn[k]["CL_BRIDGE"]["entropy"]) for k in attn],
     }
-    w_stat, p_wil = stats.wilcoxon(ents_dict["Proposed\n(CL-Bridge)"], ents_dict["Variant D\n(SA-CORN)"], alternative="two-sided")
+    w_stat, p_wil = stats.wilcoxon(ents_dict["CL-\nBridge"], ents_dict["SA-\nCORN"], alternative="two-sided")
 
-    fig, axes = plt.subplots(1, 3, figsize=(17.2, 5.4))
-    plt.subplots_adjust(wspace=0.28)
-    fig.suptitle("Gate-Scalar Scaling, Paired Spatial Entropy Collapse (Sink Concentration), and Active-Area Sensitivity (n=111)",
-                 fontsize=11.3, fontweight="bold", y=1.01)
+    fig, axes = plt.subplots(1, 3, figsize=(7.25, 2.75))
+    plt.subplots_adjust(wspace=0.33, top=0.84, bottom=0.18, left=0.07, right=0.99)
 
     pal = ["#38bdf8", "#10b981", "#f59e0b", "#ef4444"]
     rng = np.random.default_rng(42)
 
-    # Panel (a): mu_gate scaling + honest open-loop SA-CORN contrast note
+    # Panel (a)
     ax = axes[0]
     mu_groups = [mu_vals[ranks == i] for i in range(4)]
-    bp = ax.boxplot(mu_groups, positions=range(4), widths=0.45, patch_artist=True,
-                    boxprops=dict(lw=1.1), medianprops=dict(color="black", lw=2.0), showfliers=False)
+    bp = ax.boxplot(mu_groups, positions=range(4), widths=0.46, patch_artist=True,
+                    boxprops=dict(lw=0.9), medianprops=dict(color="black", lw=1.6), showfliers=False)
     for patch, col in zip(bp["boxes"], pal):
-        patch.set_facecolor(col); patch.set_alpha(0.65)
+        patch.set_facecolor(col)
+        patch.set_alpha(0.65)
     meds = [np.median(g) for g in mu_groups]
     for i, g in enumerate(mu_groups):
         xj = i + rng.uniform(-0.14, 0.14, size=len(g))
-        ax.scatter(xj, g, color=pal[i], edgecolor="#0f172a", s=24, alpha=0.85, zorder=3)
-    ax.plot(range(4), meds, color="#0f172a", ls="--", marker="D", markersize=6, lw=1.6, label="CL-Bridge Median", zorder=4)
-    ax.text(0.03, 0.04, f"Open-loop SA-CORN mu_gate:\nrho = +{rho_sa:.4f} (p = {p_sa:.2e})",
-            transform=ax.transAxes, fontsize=7.3, va="bottom", ha="left",
-            bbox=dict(boxstyle="round,pad=0.22", fc="#fff7ed", ec="#ea580c", lw=0.8))
-    ax.set_xticks(range(4)); ax.set_xticklabels(["<5 mm\n(n=27)", "5-10 mm\n(n=29)", "11-20 mm\n(n=26)", ">20 mm\n(n=29)"])
-    ax.set_ylabel("Learned Gate Scalar (mu_gate)")
-    ax.set_title(f"(a) Weakened Gate-Scalar Scaling (CL-Bridge)\nSpearman rho = +{rho_mu:.4f} (p = {p_mu:.2e})", fontweight="bold")
-    ax.grid(axis="y", ls=":", alpha=0.5); ax.legend(loc="upper left", fontsize=8)
+        ax.scatter(xj, g, color=pal[i], edgecolor="#0f172a", s=12, lw=0.4, alpha=0.85, zorder=3)
+    ax.plot(range(4), meds, color="#0f172a", ls="--", marker="D", markersize=4, lw=1.2, label="Bridge Med.", zorder=4)
+    ax.text(0.03, 0.04, f"SA-CORN: ρ=+{rho_sa:.3f}\n(p={p_sa:.1e})",
+            transform=ax.transAxes, fontsize=6.5, va="bottom", ha="left",
+            bbox=dict(boxstyle="round,pad=0.18", fc="#fff7ed", ec="#ea580c", lw=0.7))
+    ax.set_xticks(range(4))
+    ax.set_xticklabels(["<5\n(27)", "5–10\n(29)", "11–20\n(26)", ">20\n(29)"], fontsize=6.8)
+    ax.tick_params(axis="y", labelsize=6.8)
+    ax.set_ylim(0.252, 0.515)
+    ax.set_ylabel("Gate Mean $\\mu_{\\mathrm{gate}}$", fontsize=7.4, fontweight="bold")
+    ax.set_title(f"(a) Gate Scaling\nρ=+{rho_mu:.3f} (p={p_mu:.1e})", fontsize=7.6, fontweight="bold", pad=5)
+    ax.grid(axis="y", ls=":", alpha=0.5)
+    ax.legend(loc="upper left", fontsize=6.6, handlelength=1.4)
 
-    # Panel (b): Entropy contraction across all 5 models (clean label above upper whisker!)
+    # Panel (b)
     ax = axes[1]
     e_cols = ["#94a3b8", "#60a5fa", "#c084fc", "#f97316", "#10b981"]
     e_groups = list(ents_dict.values())
-    bp2 = ax.boxplot(e_groups, positions=range(5), widths=0.5, patch_artist=True,
-                     boxprops=dict(lw=1.1), medianprops=dict(color="black", lw=2.0), showfliers=False)
+    bp2 = ax.boxplot(e_groups, positions=range(5), widths=0.50, patch_artist=True,
+                     boxprops=dict(lw=0.9), medianprops=dict(color="black", lw=1.6), showfliers=False)
     for patch, col in zip(bp2["boxes"], e_cols):
-        patch.set_facecolor(col); patch.set_alpha(0.75)
+        patch.set_facecolor(col)
+        patch.set_alpha(0.75)
     for i, g in enumerate(e_groups):
         arr_g = np.asarray(g, dtype=float)
         med = np.median(arr_g)
         q1, q3 = np.percentile(arr_g, [25, 75])
         whisker_hi = min(float(np.max(arr_g)), float(q3 + 1.5 * (q3 - q1)))
-        ax.text(i, whisker_hi + 0.012, f"Med:\n{med:.3f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold")
-    ax.set_xticks(range(5)); ax.set_xticklabels(list(ents_dict.keys()), fontsize=7.8)
-    ax.set_ylim(0.51, 1.12)
-    ax.set_ylabel("Normalized Spatial Entropy H(a) [Lower = More Peaked]")
-    ax.set_title(f"(b) Entropy Contraction (Paired Wilcoxon)\nCL-Bridge vs SA-CORN: W={w_stat:.0f}, p={p_wil:.2e}", fontweight="bold")
+        y_txt = whisker_hi + (0.025 if i not in (1, 2) else (0.045 if i == 1 else 0.010))
+        ax.text(i, whisker_hi + 0.015, f"{med:.3f}", ha="center", va="bottom", fontsize=6.6, fontweight="bold")
+    ax.set_xticks(range(5))
+    ax.set_xticklabels(list(ents_dict.keys()), fontsize=6.7)
+    ax.tick_params(axis="y", labelsize=6.8)
+    ax.set_ylim(0.51, 1.11)
+    ax.set_ylabel("Normalized Entropy $H(\\mathbf{a})$", fontsize=7.4, fontweight="bold")
+    ax.set_title(f"(b) Entropy Collapse\nW={w_stat:.0f}, p={p_wil:.1e}", fontsize=7.6, fontweight="bold", pad=5)
     ax.grid(axis="y", ls=":", alpha=0.5)
 
-    # Panel (c): Post-softmax tail threshold sensitivity
+    # Panel (c)
     ax = axes[2]
     aa_groups = [aa_vals[ranks == i] for i in range(4)]
-    bp3 = ax.boxplot(aa_groups, positions=range(4), widths=0.45, patch_artist=True,
-                     boxprops=dict(lw=1.1), medianprops=dict(color="black", lw=2.0), showfliers=False)
+    bp3 = ax.boxplot(aa_groups, positions=range(4), widths=0.46, patch_artist=True,
+                     boxprops=dict(lw=0.9), medianprops=dict(color="black", lw=1.6), showfliers=False)
     for patch, col in zip(bp3["boxes"], pal):
-        patch.set_facecolor(col); patch.set_alpha(0.35)
+        patch.set_facecolor(col)
+        patch.set_alpha(0.35)
     for i, g in enumerate(aa_groups):
         xj = i + rng.uniform(-0.14, 0.14, size=len(g))
-        ax.scatter(xj, g, color=pal[i], edgecolor="#334155", s=22, alpha=0.75, zorder=3)
-    ax.plot(range(4), [np.median(g) for g in aa_groups], color="#991b1b", ls="--", marker="o", markersize=5.5, lw=1.6, label="Bin Median (Sink Effect)", zorder=4)
-    ax.set_xticks(range(4)); ax.set_xticklabels(["<5 mm", "5-10 mm", "11-20 mm", ">20 mm"])
-    ax.set_ylabel("Post-Softmax Patch Tail (a_i > 1.5/576, %)")
-    ax.set_title(f"(c) Falsified Area Proxy: a_i > 1.5/576\nSpearman rho = {rho_aa:.3f} (p = {p_aa:.4f}; NS at >=2.0/576)", fontweight="bold", color="#991b1b")
-    ax.grid(axis="y", ls=":", alpha=0.5); ax.legend(loc="lower left", fontsize=8)
+        ax.scatter(xj, g, color=pal[i], edgecolor="#334155", s=12, lw=0.4, alpha=0.75, zorder=3)
+    ax.plot(range(4), [np.median(g) for g in aa_groups], color="#991b1b", ls="--",
+            marker="o", markersize=4, lw=1.2, label="Sink Median", zorder=4)
+    ax.set_xticks(range(4))
+    ax.set_xticklabels(["<5", "5–10", "11–20", ">20"], fontsize=6.8)
+    ax.tick_params(axis="y", labelsize=6.8)
+    ax.set_ylabel("Tail $a_i > 1.5/576$ (%)", fontsize=7.4, fontweight="bold")
+    ax.set_title(f"(c) Tail Inversion\nρ={rho_aa:.3f} (p={p_aa:.3f})",
+                 fontsize=7.6, fontweight="bold", color="#991b1b", pad=5)
+    ax.grid(axis="y", ls=":", alpha=0.5)
+    ax.legend(loc="lower left", fontsize=6.6, handlelength=1.4)
 
     save_both(fig, "fig3b_emergent_size_proportionality_quant")
 
 
 # ==============================================================================
-# FIGURE 3C: Spatial Resilience Under Endoscopic Artifacts (All 5 Attention Models)
+# FIGURE 3C (Manuscript Fig. 8): Spatial Resilience Under Optical Artifacts (3x6)
 # ==============================================================================
 def make_fig3c():
     rows_spec = [
-        ("Specular Glare\n(True: 5-10 mm)", "cl8k2u1s71gx7083240gwfvv0", "visible, what is the size"),
-        ("Mucus & Residue\n(True: >20 mm)", "cl8k2u1py1e9n08323ib9897h", "Has complete removal"),
-        ("Haustral Folds\n(True: 5-10 mm)", "cl8k2u1qf1esv0832f7w7821y", "Have all polyps"),
+        ("Specular Glare\n(GT: 5–10 mm)", "cl8k2u1s71gx7083240gwfvv0", "visible, what is the size"),
+        ("Mucus/Residue\n(GT: >20 mm)", "cl8k2u1py1e9n08323ib9897h", "Has complete removal"),
+        ("Haustral Folds\n(GT: 5–10 mm)", "cl8k2u1qf1esv0832f7w7821y", "Have all polyps"),
     ]
     cols = [
-        ("A0", "A0 (VQA-Only)", "A0"),
-        ("B_CE", "B (CE Head)", "CE"),
+        ("A0", "A0", "A0"),
+        ("B_CE", "B (CE)", "CE"),
         ("C_CORAL", "C (CORAL)", "CORAL"),
         ("D_SACORN_r2", "D (SA-CORN)", "SA_CORN"),
         ("E_CLBRIDGE", "E (CL-Bridge)", "CL_BRIDGE"),
     ]
-    fig, axes = plt.subplots(3, 6, figsize=(17.5, 9.5))
-    plt.subplots_adjust(wspace=0.12, hspace=0.34, bottom=0.10, top=0.90)
-    fig.suptitle("Spatial Attention Resilience Under Endoscopic Optical Artifacts Across All Ablation Stages",
-                 fontsize=12, fontweight="bold", y=0.97)
+    fig, axes = plt.subplots(3, 6, figsize=(7.20, 4.15))
+    plt.subplots_adjust(wspace=0.12, hspace=0.40, bottom=0.13, top=0.93, left=0.09, right=0.99)
 
     for r_i, (row_lbl, iid, q_sub) in enumerate(rows_spec):
         img = load_img_rgb(iid)
         ax0 = axes[r_i, 0]
-        ax0.imshow(img); ax0.axis("off")
-        ax0.text(0.04, 0.94, f"GT: {GT_MAP[iid]} mm\n{iid[:11]}..", transform=ax0.transAxes,
-                 va="top", ha="left", fontsize=7.5, color="white", fontweight="bold",
-                 bbox=dict(boxstyle="round,pad=0.22", fc="#0f172a", ec="#f59e0b", lw=0.8, alpha=0.88))
-        ax0.set_ylabel(row_lbl, fontsize=8.5, fontweight="bold", labelpad=8)
-        ax0.yaxis.set_visible(True); ax0.set_yticks([]); ax0.set_xticks([])
-        for sp in ax0.spines.values(): sp.set_visible(False)
+        ax0.imshow(img)
+        ax0.axis("off")
+        ax0.text(0.05, 0.93, f"GT: {GT_MAP[iid]}", transform=ax0.transAxes,
+                 va="top", ha="left", fontsize=6.7, color="white", fontweight="bold",
+                 bbox=dict(boxstyle="round,pad=0.18", fc="#0f172a", ec="#f59e0b", lw=0.7, alpha=0.90))
+        ax0.text(-0.14, 0.50, row_lbl, transform=ax0.transAxes, rotation=90,
+                 va="center", ha="center", fontsize=6.8, fontweight="bold", color="#0f172a")
         if r_i == 0:
-            ax0.set_title("(a) Challenging Input", fontsize=9, fontweight="bold", pad=8)
+            ax0.set_title("(a) Input", fontsize=7.5, fontweight="bold", pad=5)
 
         for c_i, (mkey, mtitle, nkey) in enumerate(cols, start=1):
             ax = axes[r_i, c_i]
             rec = attn[iid][nkey]
             overlay_attn(ax, img, rec["map24"])
             pbin, tag, col, _, _, _, _ = lookup_pred(mkey, iid, q_sub)
-            ax.text(0.5, -0.09, f"Pred: {pbin} ({tag}) | H={rec['entropy']:.2f}",
-                    transform=ax.transAxes, ha="center", va="top", fontsize=7.2,
-                    fontweight="bold", color=col,
-                    bbox=dict(boxstyle="round,pad=0.18", fc="#f8fafc", ec=col, lw=0.8))
+            short_tag = "OK" if tag == "Exact" else ("±1" if "Adj" in tag else "Miss")
+            p_disp = "unp." if pbin == "unparsed" else pbin
+            ax.text(0.5, -0.06, f"{p_disp} ({short_tag})\nH={rec['entropy']:.2f}",
+                    transform=ax.transAxes, ha="center", va="top", fontsize=6.6,
+                    fontweight="bold", color=col, linespacing=1.12,
+                    bbox=dict(boxstyle="round,pad=0.15", fc="#f8fafc", ec=col, lw=0.65))
             if r_i == 0:
-                ax.set_title(f"({chr(97+c_i)}) {mtitle}", fontsize=9, fontweight="bold",
-                             color="#0f766e" if nkey == "CL_BRIDGE" else "#1e293b", pad=8)
+                ax.set_title(f"({chr(97+c_i)}) {mtitle}", fontsize=7.5, fontweight="bold",
+                             color="#0f766e" if nkey == "CL_BRIDGE" else "#1e293b", pad=5)
 
-    cax = fig.add_axes([0.25, 0.025, 0.50, 0.017])
+    cax = fig.add_axes([0.20, 0.042, 0.58, 0.020])
     sm = matplotlib.cm.ScalarMappable(norm=matplotlib.colors.Normalize(0.0, 1.0), cmap="turbo")
     cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
-    cb.set_label("Per-Image Normalized Attention Intensity ([5th, 99.5th] Percentile Clipped to [0, 1])", fontsize=8.5, fontweight="bold")
-    cb.ax.tick_params(labelsize=8)
+    cb.set_label("Per-Image Attention Intensity ([5th, 99.5th] Percentile Scaled to [0, 1])",
+                 fontsize=7.2, fontweight="bold", labelpad=2)
+    cb.ax.tick_params(labelsize=6.8, pad=1)
 
     save_both(fig, "fig3c_artifact_robustness_attention")
 
 
 # ==============================================================================
-# FIGURE 4: 2x3 Evolution of 4x5 Ordinal + Miss Contingency Matrices (Protocol A, N=742)
+# FIGURE 4 (Manuscript Fig. 3): 2x3 Ordinal + Miss Contingency Matrices
 # ==============================================================================
 def make_fig4():
     panels = [
@@ -346,15 +369,15 @@ def make_fig4():
         ("C_CORAL", "(c) Variant C (CORAL)", "Purples"),
         ("D_SACORN_r2", "(d) Variant D (SA-CORN r2)", "Oranges"),
         ("E_CLBRIDGE", "(e) Proposed CL-Bridge (0.236B)", "Greens"),
-        ("Gautam_7B", "(f) SoTA Gautam Qwen2.5-VL (8.3B)", "YlOrBr"),
+        ("Gautam_7B", "(f) Gautam Qwen2.5-VL (8.3B)", "YlOrBr"),
     ]
-    fig, axes = plt.subplots(2, 3, figsize=(16.8, 10.4))
-    plt.subplots_adjust(wspace=0.25, hspace=0.38)
-    fig.suptitle("Evolution of Ordinal Contingency Matrices Including Unparsed/False-none Misses (Protocol A, N=742)",
-                 fontsize=12, fontweight="bold", y=0.97)
+    fig, axes = plt.subplots(2, 3, figsize=(7.25, 4.75))
+    plt.subplots_adjust(wspace=0.14, hspace=0.32, left=0.08, right=0.99, top=0.92, bottom=0.09)
 
-    x_lbls = BINS + ["Miss"]
-    for ax, (mkey, title, cmap_name) in zip(axes.ravel(), panels):
+    x_lbls = ["<5", "5–10", "11–20", ">20", "Miss"]
+    y_lbls = ["<5", "5–10", "11–20", ">20"]
+    for idx, (ax, (mkey, title, cmap_name)) in enumerate(zip(axes.ravel(), panels)):
+        r_idx, c_idx = divmod(idx, 3)
         df = DFS[mkey]
         res = RES[mkey]
         mat = np.zeros((4, 4), dtype=int)
@@ -368,213 +391,288 @@ def make_fig4():
 
         err = (df["_pred_rank"] - df["_rank"]).abs()
         ext2 = int((err >= 2).sum())
-        adj_742 = (err <= 1).fillna(False).sum() / 742.0 * 100.0
         exact_acc = res["primary"]["accuracy"] * 100.0
         n_miss = 742 - int(bv.sum())
 
         pct_4x4 = np.ma.masked_all((4, 5))
         pct_4x4[:, :4] = pct5[:, :4]
-        ax.imshow(pct_4x4, cmap=cmap_name, vmin=0, vmax=85)
+        ax.imshow(pct_4x4, cmap=cmap_name, vmin=0, vmax=85, aspect="auto")
         for i in range(4):
-            ax.add_patch(plt.Rectangle((3.5, i - 0.5), 1.0, 1.0, fc="#f1f5f9", ec="#cbd5e1", lw=0.6, zorder=1))
-        ax.axvline(3.5, color="#334155", ls="--", lw=1.3, zorder=3)
-        ax.set_xticks(range(5)); ax.set_xticklabels(x_lbls, fontsize=8)
-        ax.set_yticks(range(4)); ax.set_yticklabels(BINS, fontsize=8)
-        ax.set_xlim(-0.5, 4.5); ax.set_ylim(3.5, -0.5)
-        ax.set_xlabel("Predicted Bin (mm) or Miss", fontsize=8.5)
-        ax.set_ylabel("Ground-Truth Bin (mm)", fontsize=8.5)
+            ax.add_patch(plt.Rectangle((3.5, i - 0.5), 1.0, 1.0, fc="#f1f5f9", ec="#cbd5e1", lw=0.5, zorder=1))
+        ax.axvline(3.5, color="#334155", ls="--", lw=1.0, zorder=3)
+        ax.set_xticks(range(5))
+        ax.set_xticklabels(x_lbls if r_idx == 1 else [], fontsize=6.8)
+        ax.set_yticks(range(4))
+        ax.set_yticklabels(y_lbls if c_idx == 0 else [], fontsize=6.8)
+        ax.tick_params(length=2, pad=2)
+        ax.set_xlim(-0.5, 4.5)
+        ax.set_ylim(3.5, -0.5)
+        if r_idx == 1:
+            ax.set_xlabel("Predicted Bin (mm) or Miss", fontsize=7.2, fontweight="bold", labelpad=3)
+        if c_idx == 0:
+            ax.set_ylabel("Ground-Truth Bin (mm)", fontsize=7.2, fontweight="bold", labelpad=3)
+
         for i in range(4):
             for j in range(5):
-                v = mat5[i, j]; p = pct5[i, j]
+                v = mat5[i, j]
+                p = pct5[i, j]
                 if j == 4:
                     txt_col = "#991b1b" if v > 0 else "#64748b"
-                    ax.text(j, i, f"{v}\n({p:.1f}%)", ha="center", va="center",
-                            fontsize=7.6, fontweight="bold" if v > 0 else "normal", color=txt_col, zorder=4)
+                    ax.text(j, i, f"{v}\n({p:.0f}%)" if p >= 10 else f"{v}\n({p:.1f}%)",
+                            ha="center", va="center", fontsize=6.4,
+                            fontweight="bold" if v > 0 else "normal", color=txt_col, linespacing=1.08, zorder=4)
                 else:
                     txt_col = "white" if p > 52 else ("#991b1b" if abs(i - j) >= 2 and v > 0 else "#0f172a")
-                    ax.text(j, i, f"{v}\n({p:.1f}%)", ha="center", va="center",
-                            fontsize=7.7, fontweight="bold" if i == j or abs(i - j) >= 2 else "normal", color=txt_col, zorder=4)
+                    ax.text(j, i, f"{v}\n({p:.0f}%)" if p >= 10 else f"{v}\n({p:.1f}%)",
+                            ha="center", va="center", fontsize=6.5,
+                            fontweight="bold" if i == j or abs(i - j) >= 2 else "normal",
+                            color=txt_col, linespacing=1.08, zorder=4)
                     if abs(i - j) >= 2 and v > 0:
-                        ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, ec="#dc2626", lw=1.4, zorder=3))
+                        ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96,
+                                                   fill=False, ec="#dc2626", lw=1.1, zorder=3))
                     elif i == j:
-                        ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, ec="#0f172a", lw=1.0, zorder=3))
+                        ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96,
+                                                   fill=False, ec="#0f172a", lw=0.8, zorder=3))
 
-        sub_txt = f"Exact: {exact_acc:.2f}% | Adj742: {adj_742:.2f}% | Ext>=2: {ext2} | Miss: {n_miss}"
-        ax.set_title(f"{title}\n{sub_txt}", fontsize=8.4, fontweight="bold",
-                     color="#0f766e" if mkey == "E_CLBRIDGE" else "#1e293b", pad=8)
+        sub_txt = f"Acc: {exact_acc:.2f}% | Ext≥2: {ext2} (pen {ext2 + n_miss})"
+        ax.set_title(f"{title}\n{sub_txt}", fontsize=7.1, fontweight="bold",
+                     color="#0f766e" if mkey == "E_CLBRIDGE" else "#1e293b", pad=4)
 
     save_both(fig, "fig4_ordinal_confusion_matrix_evolution")
 
 
 # ==============================================================================
-# FIGURE 5: Cognitive Complexity L1-L3 & Parameter-Efficiency Frontier (0.236B vs 8.3B)
+# FIGURE 5 (Manuscript Fig. 4): Cognitive Complexity L1-L3 & Parameter Frontier
 # ==============================================================================
 def make_fig5():
     order = ["A0", "B_CE", "C_CORAL", "D_SACORN_r2", "Gautam_7B", "E_CLBRIDGE"]
-    labels = ["A0 (0.236B)", "CE (0.236B)", "CORAL (0.236B)", "SA-CORN (0.236B)", "Gautam (8.3B)", "CL-Bridge (0.236B)"]
+    labels = ["A0 (0.236B)", "CE (0.236B)", "CORAL (0.236B)", "SA-CORN", "Gautam (8.3B)", "CL-Bridge"]
     cols = ["#94a3b8", "#60a5fa", "#a855f7", "#f97316", "#f59e0b", "#10b981"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.5))
-    plt.subplots_adjust(wspace=0.22, top=0.84, bottom=0.14)
-    fig.suptitle("Cognitive Complexity Stratification (L1-L3) and Parameter-Efficiency Frontier (~0.236B vs 8.3B)",
-                 fontsize=13.5, fontweight="bold", y=0.97)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.20, 3.15))
+    plt.subplots_adjust(wspace=0.25, top=0.90, bottom=0.17, left=0.07, right=0.99)
 
-    # Panel (a): Grouped bars L1, L2, L3
+    # Panel (a)
     x = np.arange(3)
     w = 0.135
     for idx, (mkey, lbl, col) in enumerate(zip(order, labels, cols)):
         byl = RES[mkey]["by_level"]
         vals = [byl["1"]["acc"] * 100.0, byl["2"]["acc"] * 100.0, byl["3"]["acc"] * 100.0]
         off = (idx - 2.5) * w
-        bars = ax1.bar(x + off, vals, width=w * 0.92, label=lbl, color=col, edgecolor="#1e293b", lw=0.8)
+        bars = ax1.bar(x + off, vals, width=w * 0.92, label=lbl, color=col, edgecolor="#1e293b", lw=0.6)
         for bar, v in zip(bars, vals):
-            ax1.text(bar.get_x() + bar.get_width() / 2, v + 1.0, f"{v:.1f}", ha="center", va="bottom",
-                     fontsize=8.6, fontweight="bold" if mkey in ("E_CLBRIDGE", "Gautam_7B") else "normal", rotation=90)
+            ax1.text(bar.get_x() + bar.get_width() / 2, v + 1.2, f"{v:.1f}", ha="center", va="bottom",
+                     fontsize=6.4, fontweight="bold" if mkey in ("E_CLBRIDGE", "Gautam_7B") else "normal", rotation=90)
     ax1.set_xticks(x)
-    ax1.set_xticklabels(["Level 1: Atomic\n(n=113)", "Level 2: Multi-Attr.\n(n=253)", "Level 3: Complex\n(n=376)"], fontsize=10.2)
-    ax1.tick_params(axis="y", labelsize=9.8)
-    ax1.set_ylim(0, 98)
-    ax1.set_ylabel("Exact Polyp Size Accuracy (%)", fontsize=10.8, fontweight="bold")
-    ax1.set_title("(a) Accuracy Across Cognitive Complexity Levels", fontsize=11.5, fontweight="bold", pad=8)
-    ax1.legend(ncol=2, fontsize=8.8, loc="upper left", frameon=True)
+    ax1.set_xticklabels(["Level 1\n(n=113)", "Level 2\n(n=253)", "Level 3\n(n=376)"], fontsize=7.3)
+    ax1.tick_params(axis="y", labelsize=7.2)
+    ax1.set_ylim(0, 115)
+    ax1.set_yticks([0, 20, 40, 60, 80, 100])
+    ax1.set_ylabel("Exact Polyp Size Accuracy (%)", fontsize=7.8, fontweight="bold")
+    ax1.set_title("(a) Complexity Stratification", fontsize=8.2, fontweight="bold", pad=6)
+    ax1.legend(ncol=2, fontsize=6.6, loc="upper left", frameon=True, handlelength=1.2, columnspacing=0.8)
     ax1.grid(axis="y", ls=":", alpha=0.5)
 
-    # Panel (b): Parameter count (log) vs Exact Acc trade-off
+    # Panel (b)
     pts = [
-        ("A0", 0.2358, "s", "#94a3b8", "A0 (36.79%)", (0.28, 36.8)),
-        ("B_CE", 0.2358, "o", "#60a5fa", "CE (51.08%)", (0.28, 49.0)),
-        ("C_CORAL", 0.2358, "^", "#a855f7", "CORAL (52.02%)", (0.28, 53.8)),
-        ("D_SACORN_r2", 0.2358, "v", "#f97316", "SA-CORN (61.05%)", (0.28, 61.05)),
-        ("E_CLBRIDGE", 0.2358, "*", "#10b981", "CL-Bridge (0.236B)\nExact: 67.12% | MAE: 0.322", (0.22, 72.4)),
-        ("Gautam_7B", 8.30, "D", "#f59e0b", "Gautam Qwen2.5-VL (8.3B)\nExact: 65.36% | MAE: 0.353", (1.95, 70.6)),
+        ("A0", 0.2358, "s", "#94a3b8", "A0 (36.8%)", (0.29, 36.8), "left"),
+        ("B_CE", 0.2358, "o", "#60a5fa", "CE (51.1%)", (0.29, 48.6), "left"),
+        ("C_CORAL", 0.2358, "^", "#a855f7", "CORAL (52.0%)", (0.29, 54.0), "left"),
+        ("D_SACORN_r2", 0.2358, "v", "#f97316", "SA-CORN (61.1%)", (0.29, 60.8), "left"),
+        ("E_CLBRIDGE", 0.2358, "*", "#10b981", "CL-Bridge (67.12%)\nMAE: 0.353 / 0.322", (0.18, 73.2), "left"),
+        ("Gautam_7B", 8.30, "D", "#f59e0b", "Qwen2.5-VL 8.3B (65.36%)\nMAE: 0.399 / 0.353", (12.8, 57.5), "right"),
     ]
-    for mkey, pcnt, mk, col, txt, (tx, ty) in pts:
+    for mkey, pcnt, mk, col, txt, (tx, ty), halign in pts:
         acc = RES[mkey]["primary"]["accuracy"] * 100.0
-        sz = 270 if mk == "*" else 115
-        ax2.scatter(pcnt, acc, marker=mk, s=sz, color=col, edgecolor="#0f172a", lw=1.0, zorder=4)
-        ax2.text(tx, ty, txt, fontsize=9.6, fontweight="bold" if mkey in ("E_CLBRIDGE", "Gautam_7B") else "normal",
-                 color="#065f46" if mkey == "E_CLBRIDGE" else "#1e293b", va="center")
+        sz = 140 if mk == "*" else 55
+        ax2.scatter(pcnt, acc, marker=mk, s=sz, color=col, edgecolor="#0f172a", lw=0.8, zorder=4)
+        ax2.text(tx, ty, txt, fontsize=6.8, fontweight="bold" if mkey in ("E_CLBRIDGE", "Gautam_7B") else "normal",
+                 color="#065f46" if mkey == "E_CLBRIDGE" else "#1e293b", va="center", ha=halign, linespacing=1.15)
 
-    ax2.annotate("", xy=(0.27, 67.12), xytext=(7.6, 65.36),
-                 arrowprops=dict(arrowstyle="->", color="#0f766e", lw=2.0, ls="--"))
-    ax2.text(3.25, 45.5, "~35.2x Smaller Footprint\nExt>=2: 3 vs 17 (pen: 15 vs 36, p=7.5e-4)",
-             ha="center", va="center", fontsize=9.3, fontweight="bold", color="#0f766e",
-             bbox=dict(boxstyle="round,pad=0.32", fc="#ecfdf5", ec="#10b981", lw=1.0))
+    ax2.annotate("", xy=(0.28, 67.12), xytext=(7.5, 65.36),
+                 arrowprops=dict(arrowstyle="->", color="#0f766e", lw=1.5, ls="--"))
+    ax2.text(3.1, 43.2, "35.2× Smaller Model\nExt≥2: 3 vs 17 (pen 15 vs 36)",
+             ha="center", va="center", fontsize=6.8, fontweight="bold", color="#0f766e",
+             bbox=dict(boxstyle="round,pad=0.24", fc="#ecfdf5", ec="#10b981", lw=0.8))
     ax2.set_xscale("log")
-    ax2.set_xlim(0.15, 14.0)
-    ax2.set_ylim(32, 77)
+    ax2.set_xlim(0.15, 15.0)
+    ax2.set_ylim(32, 78.5)
     ax2.set_xticks([0.236, 1.0, 8.3])
-    ax2.set_xticklabels(["0.236B\n(Florence-2)", "1.0B", "8.3B\n(Qwen2.5-VL)"], fontsize=10.0)
-    ax2.tick_params(axis="y", labelsize=9.8)
-    ax2.set_xlabel("Model Parameter Footprint (Billions, Log Scale)", fontsize=10.8, fontweight="bold")
-    ax2.set_ylabel("Protocol A Exact Accuracy (N=742, %)", fontsize=10.8, fontweight="bold")
-    ax2.set_title("(b) Accuracy vs Model Parameter Footprint", fontsize=11.5, fontweight="bold", pad=8)
+    ax2.set_xticklabels(["0.236B\n(Florence-2)", "1.0B", "8.3B\n(Qwen2.5-VL)"], fontsize=7.2)
+    ax2.tick_params(axis="y", labelsize=7.2)
+    ax2.set_xlabel("Parameters (Billions, Log Scale)", fontsize=7.8, fontweight="bold")
+    ax2.set_ylabel("Protocol A Exact Acc (%)", fontsize=7.8, fontweight="bold")
+    ax2.set_title("(b) Parameter-Efficiency Frontier", fontsize=8.2, fontweight="bold", pad=6)
     ax2.grid(True, which="both", ls=":", alpha=0.45)
 
     save_both(fig, "fig5_cognitive_complexity_and_scaling_parity")
 
 
 # ==============================================================================
-# FIGURE 6: Dual-LLM Judge 18-Category Radar (Including SA-CORN r2)
+# FIGURE 6 (Manuscript Fig. 5): 18-Category Dual-LLM Radar (7-8 pt Typography!)
 # ==============================================================================
 def make_fig6():
     q_df = pd.read_csv(ROOT / "dual_judge_eval" / "comprehensive_18cats_3levels_qwen25_7b.csv")
     l_df = pd.read_csv(ROOT / "dual_judge_eval" / "comprehensive_18cats_3levels_llama31_8b.csv")
     cats = q_df["Category"].tolist()
-    pretty = [c.replace("_", " ").title().replace("Abnormality", "Abnorm.").replace("Presence", "Pres.").replace("Removal Status", "Removal") for c in cats]
+
+    short_map = {
+        "abnormality_color": "Abnorm.\nColor",
+        "abnormality_location": "Abnorm.\nLocation",
+        "abnormality_presence": "Abnorm.\nPres.",
+        "box_artifact_presence": "Artifact\nPres.",
+        "finding_count": "Finding\nCount",
+        "finding_presence": "Finding\nPres.",
+        "instrument_count": "Instrum.\nCount",
+        "instrument_location": "Instrum.\nLocation",
+        "instrument_presence": "Instrum.\nPres.",
+        "landmark_color": "Landmark\nColor",
+        "landmark_location": "Landmark\nLocation",
+        "landmark_presence": "Landmark\nPres.",
+        "polyp_count": "Polyp\nCount",
+        "polyp_removal_status": "Polyp\nRemoval",
+        "polyp_size": "Polyp\nSize",
+        "polyp_type": "Polyp\nType",
+        "procedure_type": "Procedure\nType",
+        "text_presence": "Text\nPres.",
+    }
+    pretty = [short_map.get(c, c.replace("_", "\n").title()) for c in cats]
     N = len(cats)
     angles = np.linspace(0, 2 * np.pi, N, endpoint=False).tolist() + [0]
 
     series = [
-        ("A0_VQAonly_r32_ALL", "A0", "#94a3b8", "--", 1.2),
-        ("B_CE_r32_ALL", "CE", "#60a5fa", ":", 1.3),
-        ("C_CORAL_r32_ALL", "CORAL", "#a855f7", "-.", 1.3),
-        ("D_SACORN_r32_ALL", "SA-CORN (r2)", "#f97316", "--", 1.6),
-        ("Gautam_Qwen2.5VL_7B_ALL", "Gautam 7B (8.3B)", "#eab308", "-", 2.0),
-        ("E_CLBRIDGE_r32_ALL", "CL-Bridge (Proposed)", "#0f766e", "-", 2.4),
+        ("A0_VQAonly_r32_ALL", "A0", "#94a3b8", "--", 1.0),
+        ("B_CE_r32_ALL", "B (CE)", "#60a5fa", ":", 1.1),
+        ("C_CORAL_r32_ALL", "C (CORAL)", "#a855f7", "-.", 1.1),
+        ("D_SACORN_r32_ALL", "D (SA-CORN)", "#f97316", "--", 1.3),
+        ("Gautam_Qwen2.5VL_7B_ALL", "Qwen2.5-VL (8.3B)", "#eab308", "-", 1.6),
+        ("E_CLBRIDGE_r32_ALL", "CL-Bridge (Ours)", "#0f766e", "-", 2.0),
     ]
 
-    fig, axes = plt.subplots(1, 2, figsize=(17.0, 8.8), subplot_kw=dict(polar=True))
-    plt.subplots_adjust(wspace=0.52, left=0.07, right=0.93, top=0.79, bottom=0.11)
-    fig.suptitle("Dual-LLM Judge Benchmark Across All 18 Kvasir-VQA-x1 Categories (15,955 Queries; 31,622 Logged / 31,596 Unique Aspects)",
-                 fontsize=11.8, fontweight="bold", y=0.97)
+    fig, axes = plt.subplots(1, 2, figsize=(7.25, 3.85), subplot_kw=dict(polar=True))
+    plt.subplots_adjust(wspace=0.46, left=0.06, right=0.94, top=0.86, bottom=0.14)
 
     for ax, df, jtitle in [
-        (axes[0], q_df, "(a) Judge 1: Qwen2.5-7B-Instruct (L2+L3+L1)"),
-        (axes[1], l_df, "(b) Judge 2: Llama-3.1-8B-Instruct (L2+L3+L1)"),
+        (axes[0], q_df, "(a) Qwen2.5-7B-Instruct Judge"),
+        (axes[1], l_df, "(b) Llama-3.1-8B-Instruct Judge"),
     ]:
-        ax.set_theta_offset(np.pi / 2); ax.set_theta_direction(-1)
+        ax.set_theta_offset(np.pi / 2)
+        ax.set_theta_direction(-1)
+        ax.set_rlabel_position(10)
         for col_name, lbl, col, ls, lw in series:
             vals = df[col_name].astype(float).tolist()
             vals += vals[:1]
             ax.plot(angles, vals, color=col, ls=ls, lw=lw, label=lbl)
             if col_name == "E_CLBRIDGE_r32_ALL":
-                ax.fill(angles, vals, color=col, alpha=0.08)
+                ax.fill(angles, vals, color=col, alpha=0.10)
+
         ax.set_xticks(angles[:-1])
-        ax.set_xticklabels(pretty, fontsize=7.4)
-        ax.tick_params(axis="x", pad=20)
-        ax.set_ylim(28, 102)
+        ax.set_xticklabels([])
+        ax.set_ylim(28, 103)
         ax.set_yticks([40, 60, 80, 100])
-        ax.set_yticklabels(["40%", "60%", "80%", "100%"], fontsize=7, color="#475569")
-        ax.set_title(jtitle, fontsize=10, fontweight="bold", pad=26)
+        ax.set_yticklabels(["40%", "60%", "80%", "100%"], fontsize=6.5, fontweight="bold", color="#334155")
+
+        # Place directional radial labels cleanly outside the outer ring at 6.8 pt
+        for ang, lbl_txt in zip(angles[:-1], pretty):
+            deg = (np.degrees(ang)) % 360.0
+            if deg < 12 or deg > 348:
+                ha, va, r_pos = "center", "bottom", 108
+            elif 168 < deg < 192:
+                ha, va, r_pos = "center", "top", 109
+            elif deg <= 168:
+                ha = "left"
+                va = "bottom" if deg < 70 else ("top" if deg > 110 else "center")
+                r_pos = 107
+            else:
+                ha = "right"
+                va = "top" if deg < 250 else ("bottom" if deg > 290 else "center")
+                r_pos = 107
+            is_ps = "Polyp\nSize" in lbl_txt
+            ax.text(ang, r_pos, lbl_txt, fontsize=6.8 if not is_ps else 7.2,
+                    fontweight="bold" if is_ps else "normal",
+                    color="#0f766e" if is_ps else "#0f172a",
+                    ha=ha, va=va, linespacing=1.05)
+
+        ax.set_title(jtitle, fontsize=8.2, fontweight="bold", pad=22)
 
     handles, lbls = axes[0].get_legend_handles_labels()
-    fig.legend(handles, lbls, loc="lower center", ncol=6, fontsize=8.5, frameon=True, bbox_to_anchor=(0.5, 0.01))
+    fig.legend(handles, lbls, loc="lower center", ncol=6, fontsize=6.9, frameon=True,
+               handlelength=1.5, columnspacing=0.9, bbox_to_anchor=(0.5, 0.005))
     save_both(fig, "fig6_dual_llm_judge_18categories_radar")
 
 
 # ==============================================================================
-# FIGURE 7: Qualitative Endoscopic VQA Case Studies & Accurate Failure Modes
+# FIGURE 7 (Manuscript Fig. 9): Qualitative Endoscopic VQA Case Studies
 # ==============================================================================
 def make_fig7():
     cases = [
-        ("Level 1 (Atomic Rescue Against Baselines & 8.3B)", "cl8k2u1rj1g970832ggw5aryx", "detected polyp", "#ecfdf5", "#0f766e"),
-        ("Level 2 (Multi-Attribute Clinical Query Rescue)", "clb0lbwz4dorw086ucikjguze", "green/black box", "#ecfdf5", "#0f766e"),
-        ("Level 3 (Diminutive <5 mm Complex Query Rescue)", "cl8k2u1q31egb0832avcx7vzs", "Have all polyps", "#ecfdf5", "#0f766e"),
-        ("Failure Mode A: Multi-Polyp Boundary Overestimation", "cl8k2u1pw1e6b0832543j3n92", "successfully removed", "#fef2f2", "#b91c1c"),
-        ("Failure Mode B: Tangential View Overestimation (+1 Bin)", "cl8k2u1rn1gf708326j5r4wu2", "Is there a green/black", "#fef2f2", "#b91c1c"),
+        ("Row 1: L1 Atomic Rescue", "cl8k2u1rj1g970832ggw5aryx", "detected polyp", "#ecfdf5", "#0f766e"),
+        ("Row 2: L2 Multi-Attr. Rescue", "clb0lbwz4dorw086ucikjguze", "green/black box", "#ecfdf5", "#0f766e"),
+        ("Row 3: L3 Diminutive Rescue", "cl8k2u1q31egb0832avcx7vzs", "Have all polyps", "#ecfdf5", "#0f766e"),
+        ("Row 4: Multi-Polyp Ambiguity", "cl8k2u1pw1e6b0832543j3n92", "successfully removed", "#fef2f2", "#b91c1c"),
+        ("Row 5: Tangential Drift (+1 Bin)", "cl8k2u1rn1gf708326j5r4wu2", "Is there a green/black", "#fef2f2", "#b91c1c"),
     ]
     models_show = ["A0", "B_CE", "C_CORAL", "D_SACORN_r2", "Gautam_7B", "E_CLBRIDGE"]
-    names_show = ["A0 (VQA-Only)", "B (CE Head)", "C (CORAL)", "D (SA-CORN r2)", "Gautam 7B (8.3B)", "Proposed CL-Bridge"]
+    names_show = ["A0", "B (CE)", "C (CORAL)", "D (SA-CORN)", "Qwen 8.3B", "CL-Bridge"]
 
-    fig = plt.figure(figsize=(17.2, 13.8))
-    gs = gridspec.GridSpec(5, 3, width_ratios=[1.0, 1.0, 3.1], wspace=0.14, hspace=0.25)
-    fig.suptitle("Qualitative Endoscopic VQA Case Studies and Verified Failure Modes (Including D_SACORN_r2)",
-                 fontsize=12.5, fontweight="bold", y=0.96)
+    fig = plt.figure(figsize=(7.25, 6.85))
+    gs = gridspec.GridSpec(5, 3, width_ratios=[0.95, 0.95, 3.25],
+                           wspace=0.10, hspace=0.18, left=0.01, right=0.99, top=0.95, bottom=0.01)
 
     for r_i, (hdr, iid, q_sub, bg_col, acc_col) in enumerate(cases):
         img = load_img_rgb(iid)
         ax_img = fig.add_subplot(gs[r_i, 0])
-        ax_img.imshow(img); ax_img.axis("off")
-        ax_img.text(0.04, 0.94, f"GT: {GT_MAP[iid]} mm\n{iid[:11]}..", transform=ax_img.transAxes,
-                    va="top", ha="left", fontsize=7.5, color="white", fontweight="bold",
-                    bbox=dict(boxstyle="round,pad=0.22", fc="#0f172a", ec=acc_col, lw=0.9, alpha=0.88))
-        if r_i == 0: ax_img.set_title("Raw Endoscopy", fontsize=9.5, fontweight="bold", pad=8)
+        ax_img.imshow(img)
+        ax_img.axis("off")
+        ax_img.text(0.05, 0.94, f"GT: {GT_MAP[iid]} mm", transform=ax_img.transAxes,
+                    va="top", ha="left", fontsize=6.7, color="white", fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.18", fc="#0f172a", ec=acc_col, lw=0.8, alpha=0.90))
+        if r_i == 0:
+            ax_img.set_title("Endoscopy Frame", fontsize=7.8, fontweight="bold", pad=5)
 
         ax_att = fig.add_subplot(gs[r_i, 1])
         cl = attn[iid]["CL_BRIDGE"]
         overlay_attn(ax_att, img, cl["map24"])
         cp = cl["cum_probs"]
-        ax_att.text(0.04, 0.06, f"P(>=5, >=11, >20): [{cp[0]:.2f}, {cp[1]:.2f}, {cp[2]:.2f}]\nH(a)={cl['entropy']:.3f} | mu_gate={cl['area_stats'][0]:.3f}",
-                    transform=ax_att.transAxes, va="bottom", ha="left", fontsize=7.0, color="white", fontweight="bold",
-                    bbox=dict(boxstyle="round,pad=0.2", fc="#0f172a", ec="#38bdf8", lw=0.8, alpha=0.88))
-        if r_i == 0: ax_att.set_title("CL-Bridge Post-Softmax Map", fontsize=9.5, fontweight="bold", color="#0f766e", pad=8)
+        ax_att.text(0.04, 0.05, f"P:[{cp[0]:.2f},{cp[1]:.2f},{cp[2]:.2f}]\nH={cl['entropy']:.2f} | μ={cl['area_stats'][0]:.2f}",
+                    transform=ax_att.transAxes, va="bottom", ha="left", fontsize=6.3, color="white", fontweight="bold",
+                    linespacing=1.10, bbox=dict(boxstyle="round,pad=0.16", fc="#0f172a", ec="#38bdf8", lw=0.7, alpha=0.90))
+        if r_i == 0:
+            ax_att.set_title("CL-Bridge Map", fontsize=7.8, fontweight="bold", color="#0f766e", pad=5)
 
         ax_txt = fig.add_subplot(gs[r_i, 2])
-        ax_txt.set_facecolor(bg_col); ax_txt.set_xticks([]); ax_txt.set_yticks([])
+        ax_txt.set_facecolor(bg_col)
+        ax_txt.set_xticks([])
+        ax_txt.set_yticks([])
         for sp in ax_txt.spines.values():
-            sp.set_edgecolor(acc_col); sp.set_linewidth(0.8)
+            sp.set_edgecolor(acc_col)
+            sp.set_linewidth(0.9)
+        if r_i == 0:
+            ax_txt.set_title("Prompt & Parsed Model Responses", fontsize=7.8, fontweight="bold", pad=5)
 
         _, _, _, gt_b, _, q_full, lvl = lookup_pred("E_CLBRIDGE", iid, q_sub)
-        q_clip = (q_full[:92] + "...") if len(q_full) > 95 else q_full
-        lines = [f"{hdr}  |  True Bin: {gt_b} mm (Level {lvl})", f"Q: {q_clip}"]
+        q_clip = (q_full[:64] + "...") if len(q_full) > 67 else q_full
+
+        ax_txt.text(0.02, 0.93, f"{hdr}  (GT: {gt_b} mm, L{lvl})", transform=ax_txt.transAxes,
+                    va="top", ha="left", fontsize=7.2, fontweight="bold", color=acc_col)
+        ax_txt.text(0.02, 0.78, f"Q: {q_clip}", transform=ax_txt.transAxes,
+                    va="top", ha="left", fontsize=6.7, style="italic", color="#1e293b")
+
+        y_cursor = 0.63
         for mkey, mname in zip(models_show, names_show):
             pbin, tag, col, _, ptxt, _, _ = lookup_pred(mkey, iid, q_sub)
-            mark = "OK" if tag == "Exact" else tag
-            t_clip = (ptxt[:64] + "...") if len(ptxt) > 67 else ptxt
-            lines.append(f"  - {mname:19s} [{pbin:5s} | {mark:8s}]: \"{t_clip}\"")
-        ax_txt.text(0.02, 0.94, "\n".join(lines), transform=ax_txt.transAxes, va="top", ha="left",
-                    fontsize=7.3, family="DejaVu Sans Mono", color="#0f172a", linespacing=1.42)
+            mark = "OK" if tag == "Exact" else ("±1" if "Adj" in tag else "Miss")
+            t_clip = (ptxt[:39] + "...") if len(ptxt) > 42 else ptxt
+            is_ours = (mkey == "E_CLBRIDGE")
+            ax_txt.text(0.02, y_cursor, f"{mname}:", transform=ax_txt.transAxes,
+                        va="top", ha="left", fontsize=6.6, fontweight="bold",
+                        color="#0f766e" if is_ours else "#334155")
+            ax_txt.text(0.21, y_cursor, f"[{pbin} | {mark}]", transform=ax_txt.transAxes,
+                        va="top", ha="left", fontsize=6.6, fontweight="bold", color=col)
+            ax_txt.text(0.415, y_cursor, f"\"{t_clip}\"", transform=ax_txt.transAxes,
+                        va="top", ha="left", fontsize=6.5,
+                        fontweight="bold" if is_ours else "normal", color="#0f172a")
+            y_cursor -= 0.102
 
     save_both(fig, "fig7_qualitative_clinical_vqa_and_failure_modes")
 
@@ -587,4 +685,4 @@ if __name__ == "__main__":
     make_fig5()
     make_fig6()
     make_fig7()
-    print("All empirical figures regenerated successfully.")
+    print("All empirical figures regenerated at RINENG print scale.")
