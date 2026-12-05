@@ -3,7 +3,7 @@
 Official code, evaluation harnesses, prompt specifications, and statistical audit scripts accompanying:
 
 > **Closed-Loop Ordinal Visual Token Modulation for Endoscopic Polyp Sizing in Compact Vision-Language Models**  
-> Ruvita Faurina, Teguh Bharata Adji, Sunu Wibirama*, Indra Agustian (*Results in Engineering*, Elsevier)
+> Ruvita Faurina, Teguh Bharata Adji, Sunu Wibirama*, Indra Agustian (*Manuscript in progress)
 
 ---
 
@@ -84,7 +84,7 @@ If you use this code or reproducibility package in your research, please cite th
   author={Faurina, Ruvita and Adji, Teguh Bharata and Wibirama, Sunu and Agustian, Indra},
   year={2026},
   howpublished={\url{https://github.com/indraagustian/PolypSize-CLBridge}},
-  note={Reproducibility code and evaluation suite for Results in Engineering (Elsevier)}
+  note={Manuscript in progress}
 }
 
 @inproceedings{gautam2025kvasir,
