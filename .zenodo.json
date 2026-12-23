@@ -1,0 +1,46 @@
+{
+  "title": "PolypSize-CLBridge: Closed-Loop Ordinal Visual Token Modulation for Endoscopic Polyp Sizing in Compact Vision-Language Models",
+  "description": "Reproducibility code, evaluation harnesses, prompt specifications, unit tests, and post-hoc mechanistic audit reports accompanying the manuscript 'Closed-Loop Ordinal Visual Token Modulation for Endoscopic Polyp Sizing in Compact Vision-Language Models' submitted to Intelligent Computing (Science Partner Journal).",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Faurina, Ruvita",
+      "affiliation": "Department of Electrical and Information Engineering, Faculty of Engineering, Universitas Gadjah Mada, Yogyakarta 55281, Indonesia",
+      "orcid": "0000-0001-5829-8135"
+    },
+    {
+      "name": "Adji, Teguh Bharata",
+      "affiliation": "Department of Electrical and Information Engineering, Faculty of Engineering, Universitas Gadjah Mada, Yogyakarta 55281, Indonesia",
+      "orcid": "0000-0001-7856-1498"
+    },
+    {
+      "name": "Wibirama, Sunu",
+      "affiliation": "Department of Electrical and Information Engineering, Faculty of Engineering, Universitas Gadjah Mada, Yogyakarta 55281, Indonesia",
+      "orcid": "0000-0001-9613-7017"
+    },
+    {
+      "name": "Agustian, Indra",
+      "affiliation": "Study Program of Electrical Engineering, Faculty of Engineering, Universitas Bengkulu, Bengkulu 38371, Indonesia",
+      "orcid": "0000-0002-8847-4205"
+    }
+  ],
+  "keywords": [
+    "endoscopic polyp sizing",
+    "medical visual question answering",
+    "vision-language models",
+    "ordinal regression",
+    "closed-loop token modulation",
+    "Florence-2",
+    "Kvasir-VQA-x1",
+    "Green AI"
+  ],
+  "notes": "Supported by the Indonesia Endowment Fund for Education (LPDP) through the Indonesian Education Scholarship scheme [Decree No. SKPB-1855/LPDP/LPDP.3/2023].",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/indraagustian/PolypSize-CLBridge",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

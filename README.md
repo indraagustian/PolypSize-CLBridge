@@ -3,7 +3,7 @@
 Official code, evaluation harnesses, prompt specifications, and statistical audit scripts accompanying:
 
 > **Closed-Loop Ordinal Visual Token Modulation for Endoscopic Polyp Sizing in Compact Vision-Language Models**  
-> Ruvita Faurina, Teguh Bharata Adji, Sunu Wibirama*, Indra Agustian (*Manuscript in progress)
+> Ruvita Faurina, Teguh Bharata Adji, Sunu Wibirama*, Indra Agustian (*Intelligent Computing*, Science Partner Journal)
 
 ---
 
@@ -14,13 +14,13 @@ Generative vision-language models (VLMs) trained purely on VQA tokens lose linea
 ### Verified Headline Results
 - **Protocol A Ordinal Sizing (`Kvasir-VQA-x1`, `N = 742` present / `1,925` total `polyp_size` queries):**
   - Present exact accuracy: `67.12%` (`95% CI [63.29, 70.98]%`), Balanced Acc `63.78%`, penalized MAE `0.3531`, penalized QWK `0.7556`.
-  - Outperforms `A0` (`36.79%`) and open-loop `D_SACORN_r2` (`61.05%`, `p_Holm = 6.66e-3`).
+  - Outperforms `VQA-Only` (`A0_VQAonly_r32`, `36.79%`) and open-loop `SA-CORN` (`D_SACORN_r2`, `61.05%`, `p_Holm = 6.66e-3`).
   - Achieves `±6.0 pp` TOST equivalence (`p = 0.0242`) and fewer penalized `>=2`-bin extreme errors (`15` vs. `36`, McNemar `p = 7.53e-4`, `p_clust = 8.45e-4`) relative to `8.3B` `SimulaMet/Qwen2.5-VL-KvasirVQA-x1-ft` (`65.36%`).
-- **Frame-Disjoint Generalization & Causal Verification (Post-Hoc Checkpoint & Hardware Audits, `NVIDIA L4 22.03 GB`):**
-  - Strictly unseen `Internal Val` (`622` frames, `N = 772` present): `57.90%` vs. `52.72%` (`D_SACORN_r2`, McNemar `p = 2.67e-3`, `p_clust = 0.0860`).
+- **Image-Disjoint Generalization & Causal Verification (Post-Hoc Checkpoint & Hardware Audits, `NVIDIA L4 22.03 GB`):**
+  - Strictly unseen `Internal Val` (`622` images, `N = 772` present): `57.90%` vs. `52.72%` (`SA-CORN`, McNemar `p = 2.67e-3`, `p_clust = 0.0860`).
   - Causal test-time `Gate-Zeroing` (`g_g = g_s = 0`): drops accuracy `-13.88 pp` (`67.12% -> 53.23%`, `p = 1.81e-13`).
-  - Readout consistency: lifts head-vs-BART agreement from `73.65%` (`kappa = 0.6242`) in open-loop `D_SACORN_r2` to `82.47%` (`kappa = 0.7509`) on Test and `86.41%` (`kappa = 0.7978`) on `Internal Val`.
-  - Hardware efficiency (`L4`): `353.3 ± 80.2 ms/query` (`beam=3`, `2.08 GB` peak VRAM) vs. `2,410.1 ± 1,007.9 ms/query` (`18.14 GB`) for `8.3B` `Qwen2.5-VL` (`6.82x` faster, `8.72x` less peak VRAM).
+  - Readout consistency: lifts head-vs-BART agreement from `73.65%` (`kappa = 0.6242`) in open-loop `SA-CORN` to `82.47%` (`kappa = 0.7509`) on Test and `86.41%` (`kappa = 0.7978`) on `Internal Val`.
+  - Hardware efficiency (`L4`): `353.3 ± 80.2 ms/query` (`beam=3`, `2.08 GB` peak GPU memory) vs. `2,410.1 ± 1,007.9 ms/query` (`18.14 GB`) for `8.3B` `Qwen2.5-VL` (`6.82x` faster, `8.72x` less peak GPU memory).
 
 ---
 
@@ -44,7 +44,7 @@ PolypSize-CLBridge/
 │   └── 08_track_b_inference_audit.ipynb
 ├── analysis/
 │   ├── track_b_master_report.json
-│   └── scripts/              # Manuscript table & figure generation scripts (Tables 1–10, Figs. 1–10)
+│   └── scripts/              # Manuscript table & figure generation scripts (Tables 1–11, Figs. 1–10)
 ├── tests/
 │   └── test_reproducibility.py
 ├── requirements.txt
@@ -84,7 +84,7 @@ If you use this code or reproducibility package in your research, please cite th
   author={Faurina, Ruvita and Adji, Teguh Bharata and Wibirama, Sunu and Agustian, Indra},
   year={2026},
   howpublished={\url{https://github.com/indraagustian/PolypSize-CLBridge}},
-  note={Manuscript in progress}
+  note={Reproducibility code and evaluation suite for Intelligent Computing (Science Partner Journal)}
 }
 
 @inproceedings{gautam2025kvasir,
